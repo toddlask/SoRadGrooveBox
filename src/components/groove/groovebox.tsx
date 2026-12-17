@@ -15,6 +15,7 @@ import { COMPUTER_KEYS } from "@/components/groove/piano"
 import ShinyText from "@/components/ShinyText"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { DotPattern } from "@/components/ui/dot-pattern"
 import { Separator } from "@/components/ui/separator"
 import { Spotlight } from "@/components/ui/spotlight"
@@ -39,6 +40,16 @@ import {
   type EditHistory,
   type StudioAction,
 } from "@/lib/music/studio"
+import {
+  commitGlobalLibrary,
+  deleteGlobalPreset,
+  globalLibraryFile,
+  importGlobalLibrary,
+  renameGlobalPreset,
+  upsertGlobalPreset,
+  useGlobalLibrary,
+  type GlobalPreset,
+} from "@/lib/music/global-presets"
 import { loadStudio, saveStudio } from "@/lib/music/storage"
 import {
   MACHINE_IDS,
@@ -106,6 +117,10 @@ export function Groovebox() {
   const [clip, setClip] = useState<Clip | null>(null)
   const [historyMarks, setHistoryMarks] = useState({ undo: false, redo: false })
   const [exporting, setExporting] = useState(false)
+  const globalPresets = useGlobalLibrary()
+  const [presetName, setPresetName] = useState("")
+  const [renameFrom, setRenameFrom] = useState<string | null>(null)
+  const presetFile = useRef<HTMLInputElement | null>(null)
   const stateRef = useRef<StudioState | null>(null)
   const heldRef = useRef(new Set<number>())
   const announcedRef = useRef(false)
@@ -335,6 +350,66 @@ export function Groovebox() {
     toast.success("Saved groove loaded")
   }
 
+  function keepPresets(next: GlobalPreset[] | null, empty: string): boolean {
+    if (!next) {
+      toast.error(empty)
+      return false
+    }
+    if (!commitGlobalLibrary(next)) {
+      toast.error("Could not store presets")
+      return false
+    }
+    return true
+  }
+
+  function saveGlobal() {
+    const current = stateRef.current
+    if (!current) return
+    const next = upsertGlobalPreset(globalPresets, presetName, current)
+    if (!keepPresets(next, "Name the preset first")) return
+    setRenameFrom(null)
+    toast.success("Preset saved")
+  }
+
+  function renameGlobal() {
+    if (!renameFrom) {
+      toast.error("Choose a preset to rename")
+      return
+    }
+    const next = renameGlobalPreset(globalPresets, renameFrom, presetName)
+    if (!keepPresets(next, "That name is already saved")) return
+    setRenameFrom(null)
+    toast.success("Preset renamed")
+  }
+
+  function loadGlobal(preset: GlobalPreset) {
+    dispatchStudio({ type: "replace", state: preset.state })
+    toast.success(`${preset.name} loaded`)
+  }
+
+  function exportGlobal() {
+    if (globalPresets.length === 0) {
+      toast.error("No saved presets")
+      return
+    }
+    const url = URL.createObjectURL(new Blob([globalLibraryFile(globalPresets)], { type: "application/json" }))
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "sorad-groovebox-presets.json"
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function importGlobal(file: File) {
+    try {
+      const next = importGlobalLibrary(globalPresets, JSON.parse(await file.text()) as unknown)
+      if (!keepPresets(next, "That file is not a preset library")) return
+      toast.success("Presets imported")
+    } catch {
+      toast.error("That file is not a preset library")
+    }
+  }
+
   function copyPattern() {
     if (panel === "bassA" || panel === "bassB") {
       setClip({ kind: "bass", pattern: state[panel].patterns[state[panel].selected] })
@@ -520,6 +595,72 @@ export function Groovebox() {
               <FolderOpenIcon />
               Load
             </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2" data-global-names={globalPresets.map((preset) => preset.name).join("|")}>
+            <Input
+              aria-label="Global preset name"
+              placeholder="Preset name"
+              value={presetName}
+              onChange={(event) => setPresetName(event.target.value)}
+              className="h-8 w-36"
+            />
+            <Button type="button" variant="outline" onClick={saveGlobal}>
+              Save preset
+            </Button>
+            <Button type="button" variant="outline" onClick={renameGlobal}>
+              Rename
+            </Button>
+            <Button type="button" variant="outline" onClick={exportGlobal}>
+              Export presets
+            </Button>
+            <Button type="button" variant="outline" onClick={() => presetFile.current?.click()}>
+              Import presets
+            </Button>
+            <input
+              ref={presetFile}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              aria-label="Import preset file"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ""
+                if (file) void importGlobal(file)
+              }}
+            />
+            {globalPresets.map((preset) => (
+              <span key={preset.name} className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="outline" aria-label={`Load preset ${preset.name}`} onClick={() => loadGlobal(preset)}>
+                  {preset.name}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={`Rename ${preset.name}`}
+                  onClick={() => {
+                    setRenameFrom(preset.name)
+                    setPresetName(preset.name)
+                  }}
+                >
+                  Rename
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={`Delete ${preset.name}`}
+                  onClick={() => {
+                    if (keepPresets(deleteGlobalPreset(globalPresets, preset.name), "Could not delete that preset")) {
+                      if (renameFrom === preset.name) setRenameFrom(null)
+                      toast.success("Preset deleted")
+                    }
+                  }}
+                >
+                  Delete
+                </Button>
+              </span>
+            ))}
           </div>
           <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_9rem]">
             <LabeledSlider
