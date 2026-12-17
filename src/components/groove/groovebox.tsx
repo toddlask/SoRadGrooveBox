@@ -23,8 +23,9 @@ import { GrooveEngine, type AudioStatus } from "@/lib/audio/engine"
 import { downloadExport, type ExportKind } from "@/lib/export/download"
 import { noteName, SCALE_LABELS } from "@/lib/music/harmony"
 import {
-  createTechno,
-  createTrance,
+  PRESETS,
+  PRESET_IDS,
+  type PresetId,
   effectiveBassTone,
   isPatternEdit,
   machineEnabled,
@@ -80,7 +81,7 @@ type LiveControls = {
 }
 
 export function Groovebox() {
-  const [state, dispatch] = useReducer(studioReducer, undefined, createTechno)
+  const [state, dispatch] = useReducer(studioReducer, undefined, PRESETS.techno.create)
   const [playing, setPlaying] = useState(false)
   const [step, setStep] = useState(-1)
   const [bar, setBar] = useState(0)
@@ -246,9 +247,9 @@ export function Groovebox() {
     }
   }, [dispatchStudio])
 
-  function loadPreset(kind: "techno" | "trance") {
-    dispatchStudio({ type: "replace", state: kind === "techno" ? createTechno() : createTrance() })
-    toast.success(kind === "techno" ? "Techno groove loaded" : "Trance groove loaded")
+  function loadPreset(id: PresetId) {
+    dispatchStudio({ type: "replace", state: PRESETS[id].create() })
+    toast.success(`${PRESETS[id].label} groove loaded`)
   }
 
   function onExport(kind: ExportKind) {
@@ -434,12 +435,11 @@ export function Groovebox() {
                 Song
               </ToggleGroupItem>
             </ToggleGroup>
-            <Button type="button" variant="outline" onClick={() => loadPreset("techno")}>
-              Techno
-            </Button>
-            <Button type="button" variant="outline" onClick={() => loadPreset("trance")}>
-              Trance
-            </Button>
+            {PRESET_IDS.map((id) => (
+              <Button key={id} type="button" variant="outline" onClick={() => loadPreset(id)}>
+                {PRESETS[id].label}
+              </Button>
+            ))}
             <Button type="button" variant="outline" onClick={onSave} aria-label="Save groove">
               <SaveIcon />
               Save
@@ -669,8 +669,7 @@ export function Groovebox() {
         wave={effectiveBassTone(state, focusLine).wave}
         onTogglePlay={togglePlay}
         onMode={(mode: PlayMode) => dispatchStudio({ type: "mode", mode })}
-        onTechno={() => loadPreset("techno")}
-        onTrance={() => loadPreset("trance")}
+        onPreset={loadPreset}
         onSave={onSave}
         onLoad={onLoad}
         onScale={(scale) => dispatchStudio({ type: "scale", scale })}

@@ -12,6 +12,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { SCALE_LABELS } from "@/lib/music/harmony"
+import { PRESET_IDS, PRESETS, type PresetId } from "@/lib/music/studio"
 import { SCALE_IDS, type BassWave, type PlayMode, type ScaleId } from "@/lib/music/types"
 
 export function CommandMenu({
@@ -23,8 +24,7 @@ export function CommandMenu({
   wave,
   onTogglePlay,
   onMode,
-  onTechno,
-  onTrance,
+  onPreset,
   onSave,
   onLoad,
   onScale,
@@ -44,8 +44,7 @@ export function CommandMenu({
   wave: BassWave
   onTogglePlay: () => void
   onMode: (mode: PlayMode) => void
-  onTechno: () => void
-  onTrance: () => void
+  onPreset: (id: PresetId) => void
   onSave: () => void
   onLoad: () => void
   onScale: (scale: ScaleId) => void
@@ -88,8 +87,11 @@ export function CommandMenu({
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Patterns">
-            <CommandItem onSelect={() => run(onTechno)}>Load techno groove</CommandItem>
-            <CommandItem onSelect={() => run(onTrance)}>Load trance groove</CommandItem>
+            {PRESET_IDS.map((id) => (
+              <CommandItem key={id} onSelect={() => run(() => onPreset(id))}>
+                Load {PRESETS[id].label.toLowerCase()} groove
+              </CommandItem>
+            ))}
             <CommandItem onSelect={() => run(onSave)}>Save on this device</CommandItem>
             <CommandItem onSelect={() => run(onLoad)}>Load saved groove</CommandItem>
             <CommandItem onSelect={() => run(onWriteLine)}>Write line into the bass</CommandItem>

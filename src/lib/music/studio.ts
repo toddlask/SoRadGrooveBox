@@ -380,16 +380,21 @@ export function writtenLine(input: {
   }))
 }
 
-export function bassLine(notes: readonly (number | null)[], slides: readonly number[] = []): BassPattern {
+export function bassLine(
+  notes: readonly (number | null)[],
+  slides: readonly number[] = [],
+  accents?: readonly number[],
+): BassPattern {
   return {
     shuffle: false,
     steps: Array.from({ length: STEP_COUNT }, (_, index) => {
       const midi = notes[index] ?? null
+      const gated = midi !== null
       return {
         midi: midi ?? 36,
-        gate: midi !== null,
-        accent: midi !== null && index % 4 === 0,
-        slide: midi !== null && slides.includes(index),
+        gate: gated,
+        accent: gated && (accents ? accents.includes(index) : index % 4 === 0),
+        slide: gated && slides.includes(index),
       }
     }),
   }
@@ -930,6 +935,213 @@ export function createTrance(): StudioState {
       { ...full, punch: slot("A2", true), bassA: bassSlot("A1", true, { ...toneA, cutoff: 70 }) },
     ],
   })
+}
+
+const DRIVEN_BASS: BassTone = {
+  wave: "square",
+  tune: 0,
+  cutoff: 26,
+  resonance: 78,
+  envMod: 62,
+  decay: 22,
+  accent: 90,
+}
+
+const COLD_STAB: BassTone = {
+  wave: "square",
+  tune: 0,
+  cutoff: 60,
+  resonance: 40,
+  envMod: 10,
+  decay: 14,
+  accent: 34,
+}
+
+function industrial(state: StudioState, drive: number): StudioState {
+  return {
+    ...state,
+    distortion: { amount: drive, shape: 44, bassA: true, bassB: false, warm: false, punch: true },
+    warm: {
+      ...state.warm,
+      voices: {
+        ...state.warm.voices,
+        kick: { ...state.warm.voices.kick, level: 96, decay: 70 },
+      },
+    },
+    punch: {
+      ...state.punch,
+      voices: {
+        ...state.punch.voices,
+        hat: { ...state.punch.voices.hat, level: 36, decay: 34 },
+        snare: { ...state.punch.voices.snare, level: 80, decay: 40 },
+        clap: { ...state.punch.voices.clap, level: 58 },
+      },
+    },
+  }
+}
+
+/** Sequenced minor bass, four-on-the-floor kick, and short square stabs at 124. */
+export function createBody(): StudioState {
+  const bassA = bassLine(
+    [45, null, 45, 48, 45, null, 45, 52, null, 45, 48, null, 45, 43, 45, 48],
+    [3, 13],
+    [0, 4, 6, 12],
+  )
+  const bassB = bassLine([null, null, 72, null, null, null, 70, null, null, 72, null, null, null, null, 75, null], [], [2, 9, 14])
+  const warm = warmKit({ kick: "x...x...x...x...", lowTom: "............x..." })
+  const punch = punchKit(
+    { snare: "....x.......x...", clap: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", rim: "..x.......x....." },
+    "x...x...x...x...",
+  )
+  const punchFill = punchKit({
+    snare: "....x.......xxxx",
+    clap: "....x.......x...",
+    hat: "x.x.x.x.x.x.....",
+    rim: "..x.......x.....",
+  })
+  const drums = {
+    bassA: bassSlot("A1", false),
+    bassB: bassSlot("A1", false),
+    warm: slot("A1", true),
+    punch: slot("A1", true),
+  }
+  const low = { ...drums, bassA: bassSlot("A1", true) }
+  const full = {
+    bassA: bassSlot("A1", true),
+    bassB: bassSlot("A1", true),
+    warm: slot("A1", true),
+    punch: slot("A1", true),
+  }
+  return industrial(
+    shell({
+      bpm: 124,
+      shuffle: 0,
+      bassA: { tone: DRIVEN_BASS, line: bassA, enabled: true },
+      bassB: { tone: COLD_STAB, line: bassB, enabled: true },
+      warm: { main: warm, enabled: true },
+      punch: { main: punch, alt: punchFill, enabled: true },
+      loopBars: 8,
+      root: 9,
+      lineOctave: 2,
+      scale: "minor",
+      chordSize: 3,
+      spreadOctave: false,
+      direction: "up",
+      rate: 2,
+      bassBDelay: 18,
+      song: [drums, drums, low, low, full, full, full, { ...full, punch: slot("A2", true) }],
+    }),
+    58,
+  )
+}
+
+/** Slower kicked march at 112, with a dark sliding bass and two stabs a bar. */
+export function createMarch(): StudioState {
+  const bassA = bassLine(
+    [40, null, null, 40, null, null, 43, null, 40, null, 40, 38, 40, null, null, 43],
+    [3, 11],
+    [0, 6, 12],
+  )
+  const bassB = bassLine(
+    [null, null, null, null, 76, null, null, null, null, null, null, null, 76, null, 74, null],
+    [],
+    [4, 12],
+  )
+  const warm = warmKit({ kick: "x...x...x...x...", lowTom: "......x.......x." })
+  const punch = punchKit(
+    { snare: "....x.......x...", hat: "x...x...x...x...", rim: "......x.......x." },
+    "....x.......x...",
+  )
+  const bed = {
+    bassA: bassSlot("A1", true),
+    bassB: bassSlot("A1", false),
+    warm: slot("A1", true),
+    punch: slot("A1", true),
+  }
+  const stabbed = { ...bed, bassB: bassSlot("A1", true) }
+  return industrial(
+    shell({
+      bpm: 112,
+      shuffle: 0,
+      bassA: { tone: { ...DRIVEN_BASS, cutoff: 20, decay: 36, resonance: 84 }, line: bassA, enabled: true },
+      bassB: { tone: { ...COLD_STAB, cutoff: 70, decay: 12 }, line: bassB, enabled: true },
+      warm: { main: warm, enabled: true },
+      punch: { main: punch, enabled: true },
+      loopBars: 8,
+      root: 4,
+      lineOctave: 2,
+      scale: "phrygian",
+      chordSize: 3,
+      spreadOctave: false,
+      direction: "up",
+      rate: 2,
+      bassBDelay: 10,
+      song: [
+        { ...bed, bassA: bassSlot("A1", false) },
+        { ...bed, bassA: bassSlot("A1", false) },
+        bed,
+        bed,
+        stabbed,
+        stabbed,
+        stabbed,
+        stabbed,
+      ],
+    }),
+    64,
+  )
+}
+
+/** Faster 16th-note bass and alternating hats at 136. */
+export function createWire(): StudioState {
+  const bassA = bassLine(
+    [45, 48, 45, 48, 45, 52, 45, 48, 45, 48, 45, 43, 45, 48, 45, 52],
+    [6, 11],
+    [0, 4, 8, 12],
+  )
+  const bassB = bassLine([null, 67, null, null, null, 67, null, 70, null, null, 67, null, null, 72, null, null], [], [1, 5, 10, 13])
+  const warm = warmKit({ kick: "x...x...x...x..." })
+  const punch = punchKit(
+    { snare: "....x.......x...", clap: "....x.......x...", hat: "xoxoxoxoxoxoxoxo" },
+    "x...x...x...x...",
+  )
+  const full = {
+    bassA: bassSlot("A1", true),
+    bassB: bassSlot("A1", true),
+    warm: slot("A1", true),
+    punch: slot("A1", true),
+  }
+  return industrial(
+    shell({
+      bpm: 136,
+      shuffle: 0,
+      bassA: { tone: { ...DRIVEN_BASS, wave: "sawtooth", cutoff: 34, envMod: 74, decay: 18 }, line: bassA, enabled: true },
+      bassB: { tone: COLD_STAB, line: bassB, enabled: true },
+      warm: { main: warm, enabled: true },
+      punch: { main: punch, enabled: true },
+      loopBars: 4,
+      root: 9,
+      lineOctave: 2,
+      scale: "minor",
+      chordSize: 3,
+      spreadOctave: false,
+      direction: "up",
+      rate: 1,
+      bassBDelay: 16,
+      song: [full, full, full, { ...full, bassB: bassSlot("A1", false) }],
+    }),
+    50,
+  )
+}
+
+export const PRESET_IDS = ["techno", "trance", "body", "march", "wire"] as const
+export type PresetId = (typeof PRESET_IDS)[number]
+
+export const PRESETS: Record<PresetId, { label: string; create: () => StudioState }> = {
+  techno: { label: "Techno", create: createTechno },
+  trance: { label: "Trance", create: createTrance },
+  body: { label: "Body", create: createBody },
+  march: { label: "March", create: createMarch },
+  wire: { label: "Wire", create: createWire },
 }
 
 export function createBlank(): StudioState {

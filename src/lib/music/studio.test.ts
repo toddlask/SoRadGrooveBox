@@ -4,8 +4,11 @@ import { describe, it } from "node:test"
 import { migrateLegacy, parseStudio } from "./storage"
 import {
   bassEvent,
+  createBody,
+  createMarch,
   createTechno,
   createTrance,
+  createWire,
   gateMidis,
   hitGain,
   kitHits,
@@ -173,5 +176,42 @@ describe("saved grooves", () => {
     )
     assert.equal(migrateLegacy({ ...legacy, scale: "lydian" }), null)
     assert.equal(migrateLegacy({ ...legacy, arpSteps: legacy.arpSteps.slice(0, 4) }), null)
+  })
+})
+
+describe("electronic body presets", () => {
+  it("loads a driven bass, a hard kick, and cold stabs at three tempos", () => {
+    const body = createBody()
+    const march = createMarch()
+    const wire = createWire()
+    assert.deepEqual([body.bpm, march.bpm, wire.bpm], [124, 112, 136])
+    for (const groove of [body, march, wire]) {
+      assert.equal(groove.distortion.bassA, true)
+      assert.equal(groove.distortion.punch, true)
+      assert.equal(groove.bassA.enabled, true)
+      assert.equal(groove.punch.enabled, true)
+      assert.equal(groove.warm.patterns.A1.lanes.kick[0], "hard")
+      assert.equal(groove.warm.patterns.A1.lanes.kick[4], "hard")
+      assert.ok(groove.bassA.patterns.A1.steps.some((step) => step.slide))
+      assert.ok(groove.bassB.patterns.A1.steps.filter((step) => step.gate).length <= 6)
+      assert.equal(groove.bassB.tone.decay <= 16, true)
+      const parsed = parseStudio(JSON.parse(JSON.stringify(groove)) as unknown)
+      assert.deepEqual(parsed, groove)
+      const playing = playbackAt(groove, 0)
+      assert.equal(playing.bassA.enabled, true)
+      assert.equal(playing.warm.pattern.lanes.kick[0], "hard")
+    }
+    const bodyGates = body.bassA.patterns.A1.steps.filter((step) => step.gate).length
+    const wireGates = wire.bassA.patterns.A1.steps.filter((step) => step.gate).length
+    const marchGates = march.bassA.patterns.A1.steps.filter((step) => step.gate).length
+    assert.equal(wireGates, 16)
+    assert.ok(marchGates < bodyGates)
+    assert.equal(march.scale, "phrygian")
+    assert.equal(body.bassA.tone.wave, "square")
+    assert.equal(wire.bassA.tone.wave, "sawtooth")
+    const intro = playbackAt({ ...body, mode: "song" }, 0)
+    assert.equal(intro.bassA.enabled, false)
+    assert.equal(intro.warm.enabled, true)
+    assert.equal(playbackAt({ ...body, mode: "song" }, 4).bassB.enabled, true)
   })
 })

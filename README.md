@@ -4,7 +4,7 @@ A browser groovebox for Sonic Radiation. Two monophonic resonant bass lines, a d
 
 Every sound is synthesized with the Web Audio API. Nothing is downloaded as a sample.
 
-Audio starts only after Play, a piano key, or a computer key. Grooves are saved in this browser (`localStorage` key `sorad-groovebox.v2`). An older `sorad-groovebox.v1` pattern loads into the warm kit and Bass A. Techno and Trance load starter songs.
+Audio starts only after Play, a piano key, or a computer key. Grooves are saved in this browser (`localStorage` key `sorad-groovebox.v2`). An older `sorad-groovebox.v1` pattern loads into the warm kit and Bass A. Techno, Trance, Body, March, and Wire load starter songs. Body, March, and Wire are original electronic-body grooves: a driven bass, hard drums, and short stabs.
 
 ## Scripts
 
