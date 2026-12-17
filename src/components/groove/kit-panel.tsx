@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { LabeledSlider, Panel } from "@/components/groove/controls"
-import { STEP_GRID, StepNumbers, StepPad } from "@/components/groove/steps"
+import { STEP_GRID, STEP_WELL, StepNumbers, StepPad } from "@/components/groove/steps"
 import { Button } from "@/components/ui/button"
 import { Toggle } from "@/components/ui/toggle"
 import { machineEnabled, type StudioAction } from "@/lib/music/studio"
@@ -166,7 +166,7 @@ function KitBody<V extends WarmVoice | PunchVoice>({
             Shuffle
           </Toggle>
         </div>
-        <div className="overflow-x-auto">
+        <div className={STEP_WELL}>
           <div className="grid gap-1">
             <StepNumbers currentStep={currentStep} />
             {voices.map((id) => (

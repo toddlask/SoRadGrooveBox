@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { LabeledSlider, Panel } from "@/components/groove/controls"
 import { Piano } from "@/components/groove/piano"
-import { STEP_GRID, StepNumbers, StepPad } from "@/components/groove/steps"
+import { STEP_GRID, STEP_WELL, StepNumbers, StepPad } from "@/components/groove/steps"
 import { Button } from "@/components/ui/button"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -113,7 +113,7 @@ export function BassPanel({
             Shuffle
           </Toggle>
         </div>
-        <div className="overflow-x-auto">
+        <div className={STEP_WELL}>
           <div className="grid gap-1">
             <StepNumbers currentStep={currentStep} />
             <div className={STEP_GRID}>

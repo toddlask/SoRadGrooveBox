@@ -50,6 +50,7 @@ import {
   useGlobalLibrary,
   type GlobalPreset,
 } from "@/lib/music/global-presets"
+import { useRackFinish } from "@/lib/rack"
 import { loadStudio, saveStudio } from "@/lib/music/storage"
 import {
   MACHINE_IDS,
@@ -120,6 +121,7 @@ export function Groovebox() {
   const globalPresets = useGlobalLibrary()
   const [presetName, setPresetName] = useState("")
   const [renameFrom, setRenameFrom] = useState<string | null>(null)
+  const [rack, setRack] = useRackFinish()
   const presetFile = useRef<HTMLInputElement | null>(null)
   const stateRef = useRef<StudioState | null>(null)
   const heldRef = useRef(new Set<number>())
@@ -221,6 +223,10 @@ export function Groovebox() {
       if (engineRef.current === engine) engineRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.rack = rack
+  }, [rack])
 
   useEffect(() => {
     panelRef.current = panel
@@ -512,14 +518,14 @@ export function Groovebox() {
   const loopEnd = state.loopStart + state.loopBars
 
   return (
-    <div className="relative min-h-dvh overflow-hidden">
+    <div className="relative min-h-dvh overflow-hidden" data-rack={rack}>
       <DotPattern
         width={28}
         height={28}
         cr={1}
-        className="text-zinc-600/80 [mask-image:radial-gradient(ellipse_at_top,white,transparent_75%)]"
+        className="studio-atmosphere text-zinc-600/80 [mask-image:radial-gradient(ellipse_at_top,white,transparent_75%)]"
       />
-      <Spotlight className="-top-20 left-0 md:left-32" fill="#e4e4e7" />
+      <Spotlight className="studio-atmosphere -top-20 left-0 md:left-32" fill="#e4e4e7" />
       <div className="relative z-10 mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -539,9 +545,31 @@ export function Groovebox() {
               SoRad Groovebox
             </h1>
           </div>
-          <Badge variant="outline" className="border-white/20 bg-white/5 text-zinc-200">
-            16-step sequences
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1" role="group" aria-label="Rack finish">
+              <Button
+                type="button"
+                size="sm"
+                variant={rack === "dark" ? "default" : "outline"}
+                aria-pressed={rack === "dark"}
+                onClick={() => setRack("dark")}
+              >
+                Dark
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={rack === "silver" ? "default" : "outline"}
+                aria-pressed={rack === "silver"}
+                onClick={() => setRack("silver")}
+              >
+                Silver
+              </Button>
+            </div>
+            <Badge variant="outline" className="border-white/20 bg-white/5 text-zinc-200">
+              16-step sequences
+            </Badge>
+          </div>
         </header>
 
         <section className="rack grid min-w-0 gap-3 rounded-2xl p-3 sm:p-4" aria-label="Transport">

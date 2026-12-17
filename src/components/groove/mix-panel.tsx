@@ -1,7 +1,7 @@
 "use client"
 
 import { ChoiceSelect, LabeledSlider, Panel } from "@/components/groove/controls"
-import { STEP_GRID, StepNumbers, StepPad } from "@/components/groove/steps"
+import { STEP_GRID, STEP_WELL, StepNumbers, StepPad } from "@/components/groove/steps"
 import { Button } from "@/components/ui/button"
 import { Toggle } from "@/components/ui/toggle"
 import { EXPORT_TRACKS, TRACK_NAMES } from "@/lib/export/notes"
@@ -162,7 +162,7 @@ export function MixPanel({
                 </Button>
               ))}
             </div>
-            <div className="overflow-x-auto">
+            <div className={STEP_WELL}>
               <div className="grid gap-1">
                 <StepNumbers currentStep={currentStep} />
                 <div className={STEP_GRID}>

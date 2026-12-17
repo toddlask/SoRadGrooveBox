@@ -1,6 +1,6 @@
 # SoRad Groovebox
 
-A browser groovebox for Sonic Radiation. Two monophonic resonant bass lines, a deep drum kit, and a tight drum kit share one tempo. A mixer sets level, pan, and a delay send for each machine. Drive, a pattern filter, and a master compressor sit on the mix. Pattern mode loops the selected pattern of each machine. Song mode arranges those patterns across bars.
+A browser groovebox for Sonic Radiation. Dark and Silver switch the rack between black brushed metal and stainless steel. The choice stays in this browser. Active steps glow white in both finishes. Two monophonic resonant bass lines, a deep drum kit, and a tight drum kit share one tempo. A mixer sets level, pan, and a delay send for each machine. Drive, a pattern filter, and a master compressor sit on the mix. Pattern mode loops the selected pattern of each machine. Song mode arranges those patterns across bars.
 
 Every sound is synthesized with the Web Audio API. Nothing is downloaded as a sample. Bass A, Bass B, and the stack are 16-step sequences: each step sets a note, an accent, and a slide. Random writes a new pattern for the machine you are editing, or new band levels for the drone. Undo and redo put pattern edits and preset loads back. Named presets keep the whole groove in this browser: every track, the tempo, and the mixer. Export presets writes that library to a JSON file, and Import presets reads it back.
 
