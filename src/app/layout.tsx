@@ -11,7 +11,7 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
   title: "SoRad Groovebox",
-  description: "Drum machine, synth, and arpeggiator for Sonic Radiation.",
+  description: "Two bass lines, two drum kits, a mixer, and song arrangement for Sonic Radiation.",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

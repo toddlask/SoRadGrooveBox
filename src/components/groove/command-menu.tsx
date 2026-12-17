@@ -12,47 +12,48 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { SCALE_LABELS } from "@/lib/music/harmony"
-import { SCALE_IDS, WAVEFORMS, type ScaleId, type Waveform } from "@/lib/music/types"
-
-const WAVE_LABELS: Record<Waveform, string> = {
-  sine: "Sine",
-  square: "Square",
-  sawtooth: "Saw",
-  triangle: "Triangle",
-}
+import { SCALE_IDS, type BassWave, type PlayMode, type ScaleId } from "@/lib/music/types"
 
 export function CommandMenu({
   open,
   onOpenChange,
   playing,
-  arpEnabled,
+  mode,
   scale,
-  waveform,
+  wave,
   onTogglePlay,
+  onMode,
   onTechno,
   onTrance,
   onSave,
   onLoad,
   onScale,
-  onWaveform,
-  onRegenerate,
-  onToggleArp,
+  onWave,
+  onWriteLine,
+  onClear,
+  onCopy,
+  onPaste,
+  onUndo,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   playing: boolean
-  arpEnabled: boolean
+  mode: PlayMode
   scale: ScaleId
-  waveform: Waveform
+  wave: BassWave
   onTogglePlay: () => void
+  onMode: (mode: PlayMode) => void
   onTechno: () => void
   onTrance: () => void
   onSave: () => void
   onLoad: () => void
   onScale: (scale: ScaleId) => void
-  onWaveform: (waveform: Waveform) => void
-  onRegenerate: () => void
-  onToggleArp: () => void
+  onWave: (wave: BassWave) => void
+  onWriteLine: () => void
+  onClear: () => void
+  onCopy: () => void
+  onPaste: () => void
+  onUndo: () => void
 }) {
   function run(action: () => void) {
     action()
@@ -64,7 +65,7 @@ export function CommandMenu({
       open={open}
       onOpenChange={onOpenChange}
       title="Command palette"
-      description="Play, load a pattern, or change the scale and waveform."
+      description="Play, arrange, or edit the current pattern."
       className="sm:max-w-lg"
     >
       <Command>
@@ -76,17 +77,24 @@ export function CommandMenu({
               {playing ? "Stop" : "Play"}
               <CommandShortcut>Space</CommandShortcut>
             </CommandItem>
-            <CommandItem onSelect={() => run(onToggleArp)}>
-              {arpEnabled ? "Mute arp" : "Enable arp"}
+            <CommandItem onSelect={() => run(() => onMode("pattern"))} data-checked={mode === "pattern"}>
+              Pattern mode
+            </CommandItem>
+            <CommandItem onSelect={() => run(() => onMode("song"))} data-checked={mode === "song"}>
+              Song mode
             </CommandItem>
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Patterns">
             <CommandItem onSelect={() => run(onTechno)}>Load techno groove</CommandItem>
-            <CommandItem onSelect={() => run(onTrance)}>Load trance arp</CommandItem>
-            <CommandItem onSelect={() => run(onSave)}>Save pattern</CommandItem>
-            <CommandItem onSelect={() => run(onLoad)}>Load saved pattern</CommandItem>
-            <CommandItem onSelect={() => run(onRegenerate)}>Rewrite arp</CommandItem>
+            <CommandItem onSelect={() => run(onTrance)}>Load trance groove</CommandItem>
+            <CommandItem onSelect={() => run(onSave)}>Save on this device</CommandItem>
+            <CommandItem onSelect={() => run(onLoad)}>Load saved groove</CommandItem>
+            <CommandItem onSelect={() => run(onWriteLine)}>Write line into the bass</CommandItem>
+            <CommandItem onSelect={() => run(onCopy)}>Copy pattern</CommandItem>
+            <CommandItem onSelect={() => run(onPaste)}>Paste pattern</CommandItem>
+            <CommandItem onSelect={() => run(onClear)}>Clear pattern</CommandItem>
+            <CommandItem onSelect={() => run(onUndo)}>Undo pattern edit</CommandItem>
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Scale">
@@ -97,16 +105,13 @@ export function CommandMenu({
             ))}
           </CommandGroup>
           <CommandSeparator />
-          <CommandGroup heading="Waveform">
-            {WAVEFORMS.map((id) => (
-              <CommandItem
-                key={id}
-                onSelect={() => run(() => onWaveform(id))}
-                data-checked={waveform === id}
-              >
-                {WAVE_LABELS[id]}
-              </CommandItem>
-            ))}
+          <CommandGroup heading="Bass wave">
+            <CommandItem onSelect={() => run(() => onWave("sawtooth"))} data-checked={wave === "sawtooth"}>
+              Saw
+            </CommandItem>
+            <CommandItem onSelect={() => run(() => onWave("square"))} data-checked={wave === "square"}>
+              Square
+            </CommandItem>
           </CommandGroup>
         </CommandList>
       </Command>

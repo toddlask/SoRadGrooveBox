@@ -41,6 +41,16 @@ export function stepInterval(bpm: number, swing: number, stepIndex: number): num
   return stepIndex % 2 === 0 ? pair * long : pair * short
 }
 
+/**
+ * Extra delay applied to an offbeat 16th when a pattern shuffles.
+ * Full shuffle lands the offbeat halfway toward the next downbeat, which is
+ * the same 3:1 pair as `stepInterval` at swing 1, without moving the grid.
+ */
+export function shuffleDelaySeconds(bpm: number, shuffle: number, stepIndex: number): number {
+  if (stepIndex % 2 === 0) return 0
+  return stepDurationSeconds(bpm) * clampSwing(shuffle) * 0.5
+}
+
 export function stepStartTime(bpm: number, swing: number, stepIndex: number): number {
   let time = 0
   for (let step = 0; step < stepIndex; step += 1) {

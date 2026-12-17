@@ -1,8 +1,10 @@
 # SoRad Groovebox
 
-A browser groovebox for Sonic Radiation: a 16-step drum machine, one synthesizer, and an arpeggiator on a shared tempo, transport, and clock. Drums and the synth are generated with the Web Audio API. Nothing is downloaded as a sample.
+A browser groovebox for Sonic Radiation. Two monophonic resonant bass lines, a deep drum kit, and a tight drum kit share one tempo. A mixer sets level, pan, and a delay send for each machine. Drive, a pattern filter, and a master compressor sit on the mix. Pattern mode loops the selected pattern of each machine. Song mode arranges those patterns across bars.
 
-Audio starts only after Play, a piano key, or a computer key. Patterns can be saved in this browser (`localStorage` key `sorad-groovebox.v1`). Techno and Trance load starter patterns.
+Every sound is synthesized with the Web Audio API. Nothing is downloaded as a sample.
+
+Audio starts only after Play, a piano key, or a computer key. Grooves are saved in this browser (`localStorage` key `sorad-groovebox.v2`). An older `sorad-groovebox.v1` pattern loads into the warm kit and Bass A. Techno and Trance load starter songs.
 
 ## Scripts
 
@@ -20,8 +22,9 @@ The app is a static Next.js page and can be deployed on Vercel without a custom 
 
 ## Keys
 
-- `A`–`K` play one octave. `Z` and `X` move the octave. Space starts and stops.
+- `A`–`K` play the bass you are editing (Bass A from Mix). `Z` and `X` move the octave. Space starts and stops.
 - Ctrl or Cmd `K` opens the command palette.
+- Shuffle delays the offbeats of patterns that have Shuffle on. Bass patterns default to straight time.
 
 ## Third-party notices
 

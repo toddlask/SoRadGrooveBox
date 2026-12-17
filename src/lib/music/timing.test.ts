@@ -4,6 +4,7 @@ import { describe, it } from "node:test"
 import {
   barDuration,
   cutoffToSlider,
+  shuffleDelaySeconds,
   sliderToCutoff,
   stepDurationSeconds,
   stepInterval,
@@ -44,6 +45,13 @@ describe("step timing", () => {
     for (let step = 1; step < starts.length; step += 1) {
       assert.ok((starts[step] ?? 0) > (starts[step - 1] ?? 0))
     }
+  })
+
+  it("delays only the offbeat when a pattern shuffles", () => {
+    close(shuffleDelaySeconds(120, 1, 0), 0)
+    close(shuffleDelaySeconds(120, 1, 1), 0.0625)
+    close(shuffleDelaySeconds(120, 0, 1), 0)
+    close(shuffleDelaySeconds(120, 0.5, 3), 0.03125)
   })
 
   it("clamps tempo into the playable range", () => {
