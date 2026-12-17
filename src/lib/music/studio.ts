@@ -1,4 +1,3 @@
-import { chordMidis, chordToneCount, generateArpSteps, resolveArpMidis, SCALE_INTERVALS } from "./harmony"
 import { advanceDrone, droneFromPreset, type DronePresetId, type DroneState } from "./drone"
 import { defaultStack, stackPreset, stepStackPreset, withStackTone, type StackState, type StackTone } from "./stack"
 import { clamp, clampBpm, clampSwing } from "./timing"
@@ -10,8 +9,6 @@ import {
   STEP_COUNT,
   WARM_VOICES,
   assertNever,
-  type ArpDirection,
-  type ArpRate,
   type BassEvent,
   type BassId,
   type BassMachine,
@@ -34,7 +31,6 @@ import {
   type PatternId,
   type PlayMode,
   type PunchVoice,
-  type ScaleId,
   type Slot,
   type SongBar,
   type Strip,
@@ -42,6 +38,9 @@ import {
   type VoiceSetting,
   type WarmVoice,
 } from "./types"
+
+export const PATTERN_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone"] as const
+export type PatternTrack = (typeof PATTERN_TRACKS)[number]
 
 export type StudioAction =
   | { type: "bpm"; bpm: number }
@@ -67,16 +66,8 @@ export type StudioAction =
   | { type: "paste-bass"; line: BassId; pattern: BassPattern }
   | { type: "paste-warm"; pattern: KitPattern<WarmVoice> }
   | { type: "paste-punch"; pattern: KitPattern<PunchVoice> }
-  | { type: "write-line"; line: BassId }
-  | { type: "root"; root: number }
-  | { type: "scale"; scale: ScaleId }
-  | { type: "degree"; degree: number }
-  | { type: "chord-size"; size: 3 | 4 }
-  | { type: "spread"; spread: boolean }
-  | { type: "direction"; direction: ArpDirection }
-  | { type: "rate"; rate: ArpRate }
+  | { type: "random-pattern"; track: PatternTrack }
   | { type: "keyboard-octave"; octave: number }
-  | { type: "line-octave"; octave: number }
   | { type: "strip"; channel: MachineId; patch: Partial<Strip> }
   | { type: "master"; level: number }
   | { type: "delay"; patch: Partial<DelayState> }
@@ -98,7 +89,8 @@ export type StudioAction =
   | { type: "drone-tick" }
   | { type: "replace"; state: StudioState }
 
-const PATTERN_EDIT: ReadonlySet<StudioAction["type"]> = new Set([
+/** Pattern edits and preset loads. Transport changes stay out of the history. */
+const HISTORY_EDITS: ReadonlySet<StudioAction["type"]> = new Set([
   "bass-step",
   "bass-shuffle",
   "cycle-warm",
@@ -110,12 +102,49 @@ const PATTERN_EDIT: ReadonlySet<StudioAction["type"]> = new Set([
   "paste-bass",
   "paste-warm",
   "paste-punch",
-  "write-line",
   "stack-step",
+  "random-pattern",
+  "drone-band",
+  "stack-preset",
+  "stack-step-preset",
+  "drone-preset",
+  "replace",
 ])
 
-export function isPatternEdit(action: StudioAction): boolean {
-  return PATTERN_EDIT.has(action.type)
+export function isHistoryEdit(action: StudioAction): boolean {
+  return HISTORY_EDITS.has(action.type)
+}
+
+export type EditHistory = { undo: StudioState[]; redo: StudioState[] }
+
+const HISTORY_LIMIT = 40
+
+export function emptyHistory(): EditHistory {
+  return { undo: [], redo: [] }
+}
+
+export function recordEdit(history: EditHistory, before: StudioState): EditHistory {
+  const undo = history.undo.length >= HISTORY_LIMIT ? history.undo.slice(1) : history.undo.slice()
+  undo.push(before)
+  return { undo, redo: [] }
+}
+
+export function undoEdit(
+  history: EditHistory,
+  current: StudioState,
+): { history: EditHistory; state: StudioState } | null {
+  const state = history.undo[history.undo.length - 1]
+  if (!state) return null
+  return { history: { undo: history.undo.slice(0, -1), redo: [...history.redo, current] }, state }
+}
+
+export function redoEdit(
+  history: EditHistory,
+  current: StudioState,
+): { history: EditHistory; state: StudioState } | null {
+  const state = history.redo[history.redo.length - 1]
+  if (!state) return null
+  return { history: { undo: [...history.undo, current], redo: history.redo.slice(0, -1) }, state }
 }
 
 export function isPatternId(value: string): value is PatternId {
@@ -343,12 +372,6 @@ function clampOctave(octave: number, fallback: number): number {
   return Math.min(6, Math.max(1, octave))
 }
 
-function clampDegree(scale: ScaleId, degree: number): number {
-  const last = SCALE_INTERVALS[scale].length - 1
-  if (!Number.isInteger(degree)) return 0
-  return Math.min(Math.max(degree, 0), last)
-}
-
 function clampLoop(start: number, bars: number): { loopStart: number; loopBars: number } {
   const loopStart = clampIndex(start, SONG_LENGTH)
   const loopBars = Math.min(SONG_LENGTH - loopStart, Math.max(1, Math.round(bars) || 1))
@@ -363,35 +386,71 @@ export function nextSongBar(loopStart: number, loopBars: number, bar: number): n
   return next >= end ? loop.loopStart : next
 }
 
-export function writtenLine(input: {
-  root: number
-  lineOctave: number
-  scale: ScaleId
-  chordDegree: number
-  chordSize: 3 | 4
-  spreadOctave: boolean
-  direction: ArpDirection
-  rate: ArpRate
-}): BassStep[] {
-  const tones = chordMidis({
-    rootPc: input.root,
-    octave: input.lineOctave,
-    scale: SCALE_INTERVALS[input.scale],
-    degree: input.chordDegree,
-    toneCount: input.chordSize,
-    spreadOctave: input.spreadOctave,
+type Rng = () => number
+
+function roll(rng: Rng, span: number): number {
+  return Math.floor(rng() * span)
+}
+
+function randomSteps(rng: Rng, low: number, high: number): BassStep[] {
+  return Array.from({ length: STEP_COUNT }, () => {
+    const gate = rng() < 0.62
+    return {
+      midi: low + roll(rng, high - low + 1),
+      gate,
+      accent: gate && rng() < 0.34,
+      slide: gate && rng() < 0.22,
+    }
   })
-  const order = generateArpSteps(
-    chordToneCount(input.chordSize, input.spreadOctave),
-    input.direction,
-    input.rate,
-  )
-  return resolveArpMidis(order, tones).map((midi, index) => ({
-    midi: midi ?? 36,
-    gate: midi !== null,
-    accent: midi !== null && index % 4 === 0,
-    slide: false,
-  }))
+}
+
+function randomHit(rng: Rng, chance: number): Hit {
+  if (rng() >= chance) return "off"
+  return rng() < 0.7 ? "hard" : "soft"
+}
+
+function randomKit<V extends string>(pattern: KitPattern<V>, voices: readonly V[], rng: Rng): KitPattern<V> {
+  const lanes = {} as Record<V, Hit[]>
+  for (const voice of voices) {
+    lanes[voice] = Array.from({ length: STEP_COUNT }, (_, step) => {
+      const downbeat = step % 4 === 0
+      const backbeat = step % 8 === 4
+      if (voice === "kick") return randomHit(rng, downbeat ? 0.85 : 0.12)
+      if (voice === "snare" || voice === "clap") return randomHit(rng, backbeat ? 0.8 : 0.08)
+      if (voice === "hat") return randomHit(rng, step % 2 === 1 ? 0.72 : 0.28)
+      return randomHit(rng, 0.08)
+    })
+  }
+  return {
+    shuffle: pattern.shuffle,
+    accents: Array.from({ length: STEP_COUNT }, (_, step) => step % 4 === 0 && rng() < 0.5),
+    lanes,
+  }
+}
+
+/** Replace one track's pattern. Bass, drums, and the stack get note or hit steps. The drone gets new band levels. */
+export function randomPattern(state: StudioState, track: PatternTrack, rng: Rng = Math.random): StudioState {
+  switch (track) {
+    case "bassA":
+    case "bassB": {
+      const current = state[track].patterns[state[track].selected]
+      const low = track === "bassA" ? 36 : 40
+      const high = track === "bassA" ? 60 : 67
+      return updateBass(state, track, { shuffle: current.shuffle, steps: randomSteps(rng, low, high) })
+    }
+    case "warm":
+      return updateWarm(state, randomKit(state.warm.patterns[state.warm.selected], WARM_VOICES, rng))
+    case "punch":
+      return updatePunch(state, randomKit(state.punch.patterns[state.punch.selected], PUNCH_VOICES, rng))
+    case "stack":
+      return { ...state, stack: { ...state.stack, steps: randomSteps(rng, 48, 76) } }
+    case "drone": {
+      const home = Array.from({ length: 8 }, () => roll(rng, 101))
+      return { ...state, drone: { ...state.drone, home, levels: [...home], phase: 0 } }
+    }
+    default:
+      return assertNever(track)
+  }
 }
 
 export function bassLine(
@@ -785,13 +844,6 @@ function shell(partial: {
   drone: DroneState
   song: SongBar[]
   loopBars: number
-  root: number
-  lineOctave: number
-  scale: ScaleId
-  chordSize: 3 | 4
-  spreadOctave: boolean
-  direction: ArpDirection
-  rate: ArpRate
   bassBDelay?: number
 }): StudioState {
   return {
@@ -839,14 +891,6 @@ function shell(partial: {
     filter: defaultFilter(),
     song: songBars(partial.song),
     keyboardOctave: 3,
-    lineOctave: partial.lineOctave,
-    root: partial.root,
-    scale: partial.scale,
-    chordDegree: 0,
-    chordSize: partial.chordSize,
-    spreadOctave: partial.spreadOctave,
-    direction: partial.direction,
-    rate: partial.rate,
     stack: partial.stack,
     drone: partial.drone,
   }
@@ -854,17 +898,7 @@ function shell(partial: {
 
 /** Four-on-the-floor with the old minor bass line, split across the two kits. */
 export function createTechno(): StudioState {
-  const line = writtenLine({
-    root: 9,
-    lineOctave: 2,
-    scale: "minor",
-    chordDegree: 0,
-    chordSize: 3,
-    spreadOctave: false,
-    direction: "up",
-    rate: 2,
-  })
-  const bassA = { shuffle: false, steps: line }
+  const bassA = bassLine([45, null, 48, null, 52, null, 45, null, 48, null, 52, null, 45, null, 48, null])
   const bassB = bassLine([null, null, null, null, 57, null, null, 60, null, null, null, null, 64, null, 60, 57], [14])
   const warm = warmKit({
     kick: "x...x...x...x...",
@@ -907,13 +941,6 @@ export function createTechno(): StudioState {
     warm: { main: warm, enabled: true },
     punch: { main: punch, alt: punchFill, enabled: true },
     loopBars: 8,
-    root: 9,
-    lineOctave: 2,
-    scale: "minor",
-    chordSize: 3,
-    spreadOctave: false,
-    direction: "up",
-    rate: 2,
     bassBDelay: 34,
     stack: stackLine(
       "techno-stab",
@@ -938,17 +965,7 @@ export function createTechno(): StudioState {
 
 /** Driving hats and a 16th-note minor line, with a slower answer on the second bass. */
 export function createTrance(): StudioState {
-  const line = writtenLine({
-    root: 9,
-    lineOctave: 4,
-    scale: "minor",
-    chordDegree: 0,
-    chordSize: 3,
-    spreadOctave: true,
-    direction: "up",
-    rate: 1,
-  })
-  const bassA = { shuffle: false, steps: line }
+  const bassA = bassLine([69, 72, 76, 81, 69, 72, 76, 81, 69, 72, 76, 81, 69, 72, 76, 81])
   const bassB = bassLine([57, 57, 57, 57, 60, 60, 60, 64, 64, 64, 67, 67, 64, 60, 57, 57], [0, 1, 2, 4, 5, 6, 8, 9])
   const warm = warmKit({
     kick: "x...x...x...x...",
@@ -984,13 +1001,6 @@ export function createTrance(): StudioState {
     warm: { main: warm, enabled: true },
     punch: { main: punch, alt: punchBreak, enabled: true },
     loopBars: 8,
-    root: 9,
-    lineOctave: 4,
-    scale: "minor",
-    chordSize: 3,
-    spreadOctave: true,
-    direction: "up",
-    rate: 1,
     bassBDelay: 48,
     stack: stackLine(
       "trance-pad",
@@ -1096,13 +1106,6 @@ export function createBody(): StudioState {
       warm: { main: warm, enabled: true },
       punch: { main: punch, alt: punchFill, enabled: true },
       loopBars: 8,
-      root: 9,
-      lineOctave: 2,
-      scale: "minor",
-      chordSize: 3,
-      spreadOctave: false,
-      direction: "up",
-      rate: 2,
       bassBDelay: 18,
       stack: stackLine(
         "body-sync",
@@ -1151,13 +1154,6 @@ export function createMarch(): StudioState {
       warm: { main: warm, enabled: true },
       punch: { main: punch, enabled: true },
       loopBars: 8,
-      root: 4,
-      lineOctave: 2,
-      scale: "phrygian",
-      chordSize: 3,
-      spreadOctave: false,
-      direction: "up",
-      rate: 2,
       bassBDelay: 10,
       stack: stackLine(
         "march-horn",
@@ -1210,13 +1206,6 @@ export function createWire(): StudioState {
       warm: { main: warm, enabled: true },
       punch: { main: punch, enabled: true },
       loopBars: 4,
-      root: 9,
-      lineOctave: 2,
-      scale: "minor",
-      chordSize: 3,
-      spreadOctave: false,
-      direction: "up",
-      rate: 1,
       bassBDelay: 16,
       stack: stackLine(
         "wire-sync",
@@ -1272,9 +1261,6 @@ export function createBlank(): StudioState {
         punch: slot("A1", false),
       },
     ]),
-    lineOctave: 2,
-    spreadOctave: false,
-    rate: 2,
     mixer: { ...silent.mixer, bassB: strip(68, 0) },
   }
 }
@@ -1453,29 +1439,10 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
       return updateWarm(state, cloneWarmPattern(action.pattern))
     case "paste-punch":
       return updatePunch(state, clonePunchPattern(action.pattern))
-    case "write-line": {
-      const steps = writtenLine(state)
-      const current = state[action.line].patterns[state[action.line].selected]
-      return updateBass(state, action.line, { ...current, steps })
-    }
-    case "root":
-      return { ...state, root: ((action.root % 12) + 12) % 12 }
-    case "scale":
-      return { ...state, scale: action.scale, chordDegree: clampDegree(action.scale, state.chordDegree) }
-    case "degree":
-      return { ...state, chordDegree: clampDegree(state.scale, action.degree) }
-    case "chord-size":
-      return { ...state, chordSize: action.size }
-    case "spread":
-      return { ...state, spreadOctave: action.spread }
-    case "direction":
-      return { ...state, direction: action.direction }
-    case "rate":
-      return { ...state, rate: action.rate }
+    case "random-pattern":
+      return randomPattern(state, action.track)
     case "keyboard-octave":
       return { ...state, keyboardOctave: clampOctave(action.octave, state.keyboardOctave) }
-    case "line-octave":
-      return { ...state, lineOctave: clampOctave(action.octave, state.lineOctave) }
     case "strip":
       return {
         ...state,

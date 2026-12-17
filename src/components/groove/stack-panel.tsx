@@ -160,6 +160,17 @@ export function StackPanel({
           <LabeledSlider label="Drift" min={0} max={100} step={1} value={stack.tone.drift} display={String(stack.tone.drift)} onChange={(drift) => onChange({ type: "stack-tone", patch: { drift } })} />
           <LabeledSlider label="Level" min={0} max={100} step={1} value={stack.tone.level} display={String(stack.tone.level)} onChange={(level) => onChange({ type: "stack-tone", patch: { level } })} />
         </div>
+        <div className="flex flex-wrap gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label="Random stack"
+            onClick={() => onChange({ type: "random-pattern", track: "stack" })}
+          >
+            Random
+          </Button>
+        </div>
         <div className="overflow-x-auto">
           <div className="grid gap-1">
             <StepNumbers currentStep={stack.enabled ? currentStep : -1} />

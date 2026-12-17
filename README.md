@@ -2,7 +2,7 @@
 
 A browser groovebox for Sonic Radiation. Two monophonic resonant bass lines, a deep drum kit, and a tight drum kit share one tempo. A mixer sets level, pan, and a delay send for each machine. Drive, a pattern filter, and a master compressor sit on the mix. Pattern mode loops the selected pattern of each machine. Song mode arranges those patterns across bars.
 
-Every sound is synthesized with the Web Audio API. Nothing is downloaded as a sample.
+Every sound is synthesized with the Web Audio API. Nothing is downloaded as a sample. Bass A, Bass B, and the stack are 16-step sequences: each step sets a note, an accent, and a slide. Random writes a new pattern for the machine you are editing, or new band levels for the drone. Undo and redo put pattern edits and preset loads back.
 
 Audio starts only after Play, a piano key, or a computer key. Grooves are saved in this browser (`localStorage` key `sorad-groovebox.v2`). An older `sorad-groovebox.v1` pattern loads into the warm kit and Bass A. Techno, Trance, Body, March, and Wire each restore every track: both bass lines, both drum kits, the stack, and the drone. Body, March, and Wire are original electronic-body grooves: a driven bass, hard drums, and short stabs. Stack is an eight-voice synthesizer with its own step sequence. Drone is a layered ambient bed; its MIDI file is controller data because the drone has no notes.
 
@@ -22,7 +22,7 @@ The app is a static Next.js page and can be deployed on Vercel without a custom 
 
 ## Keys
 
-- `A`–`K` play the bass you are editing (Bass A from Mix). `Z` and `X` move the octave. Space starts and stops.
+- `A`–`K` play the bass you are editing (Bass A from Mix). `Z` and `X` move the octave. Space starts and stops. Ctrl or Cmd `Z` undoes a pattern or preset edit. Shift `Z` or Ctrl `Y` redoes it.
 - Ctrl or Cmd `K` opens the command palette.
 - Shuffle delays the offbeats of patterns that have Shuffle on. Bass patterns default to straight time.
 - Mix exports the current pattern, or the song loop, as WAV and MP3. Each machine also exports its own MIDI file.

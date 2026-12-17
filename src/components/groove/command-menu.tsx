@@ -11,49 +11,44 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command"
-import { SCALE_LABELS } from "@/lib/music/harmony"
 import { PRESET_IDS, PRESETS, type PresetId } from "@/lib/music/studio"
-import { SCALE_IDS, type BassWave, type PlayMode, type ScaleId } from "@/lib/music/types"
+import { type BassWave, type PlayMode } from "@/lib/music/types"
 
 export function CommandMenu({
   open,
   onOpenChange,
   playing,
   mode,
-  scale,
   wave,
   onTogglePlay,
   onMode,
   onPreset,
   onSave,
   onLoad,
-  onScale,
   onWave,
-  onWriteLine,
   onClear,
   onCopy,
   onPaste,
   onUndo,
+  onRedo,
   onExport,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   playing: boolean
   mode: PlayMode
-  scale: ScaleId
   wave: BassWave
   onTogglePlay: () => void
   onMode: (mode: PlayMode) => void
   onPreset: (id: PresetId) => void
   onSave: () => void
   onLoad: () => void
-  onScale: (scale: ScaleId) => void
   onWave: (wave: BassWave) => void
-  onWriteLine: () => void
   onClear: () => void
   onCopy: () => void
   onPaste: () => void
   onUndo: () => void
+  onRedo: () => void
   onExport: (kind: "wav" | "mp3" | "bassA" | "bassB" | "warm" | "punch" | "stack" | "drone") => void
 }) {
   function run(action: () => void) {
@@ -94,11 +89,11 @@ export function CommandMenu({
             ))}
             <CommandItem onSelect={() => run(onSave)}>Save on this device</CommandItem>
             <CommandItem onSelect={() => run(onLoad)}>Load saved groove</CommandItem>
-            <CommandItem onSelect={() => run(onWriteLine)}>Write line into the bass</CommandItem>
             <CommandItem onSelect={() => run(onCopy)}>Copy pattern</CommandItem>
             <CommandItem onSelect={() => run(onPaste)}>Paste pattern</CommandItem>
             <CommandItem onSelect={() => run(onClear)}>Clear pattern</CommandItem>
-            <CommandItem onSelect={() => run(onUndo)}>Undo pattern edit</CommandItem>
+            <CommandItem onSelect={() => run(onUndo)}>Undo</CommandItem>
+            <CommandItem onSelect={() => run(onRedo)}>Redo</CommandItem>
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Export">
@@ -110,14 +105,6 @@ export function CommandMenu({
             <CommandItem onSelect={() => run(() => onExport("punch"))}>Export punch kit MIDI</CommandItem>
             <CommandItem onSelect={() => run(() => onExport("stack"))}>Export stack MIDI</CommandItem>
             <CommandItem onSelect={() => run(() => onExport("drone"))}>Export drone MIDI</CommandItem>
-          </CommandGroup>
-          <CommandSeparator />
-          <CommandGroup heading="Scale">
-            {SCALE_IDS.map((id) => (
-              <CommandItem key={id} onSelect={() => run(() => onScale(id))} data-checked={scale === id}>
-                {SCALE_LABELS[id]}
-              </CommandItem>
-            ))}
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Bass wave">

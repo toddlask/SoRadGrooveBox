@@ -4,21 +4,28 @@ import { describe, it } from "node:test"
 import { migrateLegacy, parseStudio } from "./storage"
 import {
   bassEvent,
+  bassLine,
   createBody,
   createMarch,
   createTechno,
   createTrance,
   createWire,
+  emptyHistory,
   gateMidis,
   hitGain,
   kitHits,
   coveredTracks,
   nextSongBar,
+  PATTERN_TRACKS,
   playbackAt,
   PRESET_IDS,
   PRESETS,
   PRESET_TRACKS,
+  randomPattern,
+  recordEdit,
+  redoEdit,
   studioReducer,
+  undoEdit,
 } from "./studio"
 import { PUNCH_VOICES, STEP_COUNT, WARM_VOICES, type WarmVoice } from "./types"
 
@@ -183,6 +190,70 @@ describe("saved grooves", () => {
   })
 })
 
+describe("step sequences", () => {
+  it("plays a slide into the next note and accents the gated step", () => {
+    const pattern = bassLine([45, 48, null, 50], [0], [0])
+    const accented = bassEvent(pattern.steps[0]!, null)
+    const slid = bassEvent(pattern.steps[1]!, pattern.steps[0]!)
+    assert.equal(accented.kind, "note")
+    assert.equal(slid.kind, "note")
+    if (accented.kind !== "note" || slid.kind !== "note") return
+    assert.equal(accented.accent, true)
+    assert.equal(accented.glide, false)
+    assert.equal(slid.midi, 48)
+    assert.equal(slid.glide, true)
+    assert.equal(bassEvent(pattern.steps[2]!, pattern.steps[1]!).kind, "silent")
+  })
+
+  it("randomizes one track and leaves the others in place", () => {
+    const groove = createTechno()
+    const same = () => 0
+    for (const track of PATTERN_TRACKS) {
+      const next = randomPattern(groove, track, same)
+      assert.notDeepEqual(next[track], groove[track])
+      for (const other of PRESET_TRACKS) {
+        if (other !== track) assert.deepEqual(next[other], groove[other])
+      }
+      const through = studioReducer(groove, { type: "random-pattern", track })
+      assert.notDeepEqual(through[track], groove[track])
+    }
+  })
+})
+
+describe("edit history", () => {
+  it("restores a pattern edit and a preset in both directions", () => {
+    let history = emptyHistory()
+    let state = createTechno()
+    const edited = studioReducer(state, { type: "bass-step", line: "bassA", step: 1, patch: { gate: true, midi: 40 } })
+    history = recordEdit(history, state)
+    state = edited
+    const undone = undoEdit(history, state)
+    assert.ok(undone)
+    if (!undone) return
+    assert.equal(undone.state.bassA.patterns.A1.steps[1]?.gate, false)
+    const redone = redoEdit(undone.history, undone.state)
+    assert.ok(redone)
+    if (!redone) return
+    assert.equal(redone.state.bassA.patterns.A1.steps[1]?.midi, 40)
+
+    history = recordEdit(emptyHistory(), createTechno())
+    const loaded = studioReducer(createTechno(), { type: "replace", state: createWire() })
+    const back = undoEdit(history, loaded)
+    assert.ok(back)
+    if (!back) return
+    assert.equal(back.state.bpm, 132)
+    assert.equal(back.state.stack.preset, "techno-stab")
+    assert.deepEqual(back.state.drone, createTechno().drone)
+    const forward = redoEdit(back.history, back.state)
+    assert.ok(forward)
+    if (!forward) return
+    assert.equal(forward.state.bpm, 136)
+    assert.deepEqual(forward.state.stack, createWire().stack)
+    assert.deepEqual(forward.state.drone, createWire().drone)
+    assert.deepEqual(coveredTracks(forward.state), [...PRESET_TRACKS])
+  })
+})
+
 describe("groove presets", () => {
   it("restores every track, and each preset keeps its own stack and drone", () => {
     const stacks = new Set<string>()
@@ -232,7 +303,7 @@ describe("electronic body presets", () => {
     const marchGates = march.bassA.patterns.A1.steps.filter((step) => step.gate).length
     assert.equal(wireGates, 16)
     assert.ok(marchGates < bodyGates)
-    assert.equal(march.scale, "phrygian")
+    assert.equal(march.bassA.patterns.A1.steps[0]?.midi, 40)
     assert.equal(body.bassA.tone.wave, "square")
     assert.equal(wire.bassA.tone.wave, "sawtooth")
     const intro = playbackAt({ ...body, mode: "song" }, 0)

@@ -23,16 +23,20 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { GrooveEngine, type AudioStatus } from "@/lib/audio/engine"
 import { downloadExport, type ExportKind } from "@/lib/export/download"
-import { noteName, SCALE_LABELS } from "@/lib/music/harmony"
 import {
   PRESETS,
   PRESET_IDS,
   type PresetId,
   effectiveBassTone,
-  isPatternEdit,
+  emptyHistory,
+  isHistoryEdit,
   machineEnabled,
   playbackAt,
+  recordEdit,
+  redoEdit,
   studioReducer,
+  undoEdit,
+  type EditHistory,
   type StudioAction,
 } from "@/lib/music/studio"
 import { loadStudio, saveStudio } from "@/lib/music/storage"
@@ -82,6 +86,12 @@ type LiveControls = {
   noteOff: (midi: number) => void
   octave: number
   paletteOpen: boolean
+  undo: () => void
+  redo: () => void
+}
+
+function sequenceMark(steps: { gate: boolean; midi: number; accent: boolean; slide: boolean }[]): string {
+  return steps.map((step) => (step.gate ? `${step.midi}${step.accent ? "!" : ""}${step.slide ? "~" : ""}` : ".")).join(" ")
 }
 
 export function Groovebox() {
@@ -94,12 +104,13 @@ export function Groovebox() {
   const [panel, setPanel] = useState<PanelId>("bassA")
   const [held, setHeld] = useState<ReadonlySet<number>>(() => new Set())
   const [clip, setClip] = useState<Clip | null>(null)
-  const [canUndo, setCanUndo] = useState(false)
+  const [historyMarks, setHistoryMarks] = useState({ undo: false, redo: false })
   const [exporting, setExporting] = useState(false)
   const stateRef = useRef<StudioState | null>(null)
   const heldRef = useRef(new Set<number>())
   const announcedRef = useRef(false)
-  const undoRef = useRef<StudioState | null>(null)
+  const historyRef = useRef<EditHistory>(emptyHistory())
+  const historyLock = useRef(false)
   const engineRef = useRef<GrooveEngine | null>(null)
   const meterNode = useRef<HTMLDivElement | null>(null)
   const panelRef = useRef<PanelId>("bassA")
@@ -109,22 +120,25 @@ export function Groovebox() {
     noteOff: () => {},
     octave: state.keyboardOctave,
     paletteOpen: false,
+    undo: () => {},
+    redo: () => {},
   })
   if (stateRef.current == null) stateRef.current = state
+
+  const remember = useCallback((history: EditHistory) => {
+    historyRef.current = history
+    setHistoryMarks({ undo: history.undo.length > 0, redo: history.redo.length > 0 })
+  }, [])
 
   const dispatchStudio = useCallback((action: StudioAction) => {
     const current = stateRef.current
     if (!current) return
-    if (isPatternEdit(action)) undoRef.current = current
     const next = studioReducer(current, action)
+    if (next === current) return
+    if (!historyLock.current && isHistoryEdit(action)) remember(recordEdit(historyRef.current, current))
     stateRef.current = next
-    if (isPatternEdit(action)) setCanUndo(true)
-    if (action.type === "replace") {
-      undoRef.current = null
-      setCanUndo(false)
-    }
-    dispatch(action)
-  }, [])
+    dispatch({ type: "replace", state: next })
+  }, [remember])
 
   const noteOn = useCallback((midi: number) => {
     if (heldRef.current.has(midi)) return
@@ -195,7 +209,15 @@ export function Groovebox() {
 
   useEffect(() => {
     panelRef.current = panel
-    liveRef.current = { togglePlay, noteOn, noteOff, octave: state.keyboardOctave, paletteOpen }
+    liveRef.current = {
+      togglePlay,
+      noteOn,
+      noteOff,
+      octave: state.keyboardOctave,
+      paletteOpen,
+      undo: liveRef.current.undo,
+      redo: liveRef.current.redo,
+    }
   })
 
   useEffect(() => {
@@ -217,6 +239,19 @@ export function Groovebox() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault()
         setPaletteOpen((open) => !open)
+        return
+      }
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "z") {
+        if (blocksKeyboardNotes(event.target)) return
+        event.preventDefault()
+        if (event.shiftKey) liveRef.current.redo()
+        else liveRef.current.undo()
+        return
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
+        if (blocksKeyboardNotes(event.target)) return
+        event.preventDefault()
+        liveRef.current.redo()
         return
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -351,22 +386,37 @@ export function Groovebox() {
   }
 
   function undo() {
-    const previous = undoRef.current
-    if (!previous) {
+    const current = stateRef.current
+    if (!current) return
+    const step = undoEdit(historyRef.current, current)
+    if (!step) {
       toast.error("Nothing to undo")
       return
     }
-    undoRef.current = null
-    setCanUndo(false)
-    dispatchStudio({ type: "replace", state: previous })
+    historyLock.current = true
+    remember(step.history)
+    dispatchStudio({ type: "replace", state: step.state })
+    historyLock.current = false
   }
 
-  function writeLine() {
-    const line: BassId = panel === "bassB" ? "bassB" : "bassA"
-    if (panel !== "bassA" && panel !== "bassB") setPanel(line)
-    dispatchStudio({ type: "write-line", line })
-    toast.success(line === "bassA" ? "Line written to Bass A" : "Line written to Bass B")
+  function redo() {
+    const current = stateRef.current
+    if (!current) return
+    const step = redoEdit(historyRef.current, current)
+    if (!step) {
+      toast.error("Nothing to redo")
+      return
+    }
+    historyLock.current = true
+    remember(step.history)
+    dispatchStudio({ type: "replace", state: step.state })
+    historyLock.current = false
   }
+
+  useEffect(() => {
+    liveRef.current.undo = undo
+    liveRef.current.redo = redo
+  })
 
   const focusLine: BassId = panel === "bassB" ? "bassB" : "bassA"
   const playingNow = playbackAt(state, state.mode === "song" ? bar : 0)
@@ -415,12 +465,18 @@ export function Groovebox() {
             </h1>
           </div>
           <Badge variant="outline" className="border-white/20 bg-white/5 text-zinc-200">
-            {noteName(state.root)} {SCALE_LABELS[state.scale]}
+            16-step sequences
           </Badge>
         </header>
 
         <section className="rack grid min-w-0 gap-3 rounded-2xl p-3 sm:p-4" aria-label="Transport">
           <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" disabled={!historyMarks.undo} onClick={undo}>
+              Undo
+            </Button>
+            <Button type="button" variant="outline" disabled={!historyMarks.redo} onClick={redo}>
+              Redo
+            </Button>
             <Button type="button" size="lg" aria-pressed={playing} onClick={togglePlay}>
               {playing ? <SquareIcon /> : <PlayIcon />}
               {playing ? "Stop" : "Play"}
@@ -515,6 +571,14 @@ export function Groovebox() {
             data-stack-on={state.stack.enabled ? "true" : "false"}
             data-drone={state.drone.preset}
             data-drone-on={state.drone.enabled ? "true" : "false"}
+            data-can-undo={historyMarks.undo ? "true" : "false"}
+            data-can-redo={historyMarks.redo ? "true" : "false"}
+            data-bass-a={sequenceMark(state.bassA.patterns[state.bassA.selected].steps)}
+            data-bass-b={sequenceMark(state.bassB.patterns[state.bassB.selected].steps)}
+            data-warm={state.warm.patterns[state.warm.selected].lanes.kick.join("")}
+            data-punch={state.punch.patterns[state.punch.selected].lanes.kick.join("")}
+            data-stack-notes={sequenceMark(state.stack.steps)}
+            data-drone-home={state.drone.home.join(",")}
           >
             {state.mode === "song"
               ? `Song · bar ${bar + 1} · ${playing ? `step ${step + 1} / 16` : "stopped"}`
@@ -650,13 +714,11 @@ export function Groovebox() {
             currentStep={showStep}
             held={held}
             canPaste={canPaste}
-            canUndo={canUndo}
             onChange={dispatchStudio}
             onNoteOn={noteOn}
             onNoteOff={noteOff}
             onCopy={copyPattern}
             onPaste={pastePattern}
-            onUndo={undo}
           />
         ) : null}
         {panel === "warm" || panel === "punch" ? (
@@ -665,11 +727,9 @@ export function Groovebox() {
             state={state}
             currentStep={showStep}
             canPaste={canPaste}
-            canUndo={canUndo}
             onChange={dispatchStudio}
             onCopy={copyPattern}
             onPaste={pastePattern}
-            onUndo={undo}
           />
         ) : null}
         {panel === "stack" ? <StackPanel state={state} currentStep={showStep} onChange={dispatchStudio} /> : null}
@@ -686,8 +746,9 @@ export function Groovebox() {
 
         <p className="max-w-3xl text-xs leading-5 text-zinc-500">
           Keys A through K play {focusLine === "bassA" ? "Bass A" : "Bass B"} while you hold them. Z and X move
-          the octave, and Space starts or stops. Shuffle delays the offbeats of patterns that have it switched on.
-          In song mode, each bar picks a pattern for every machine. Write line turns the scale into the selected bass.
+          the octave, and Space starts or stops. Ctrl or Cmd Z undoes a pattern or preset edit, and Shift Z
+          does it again. Shuffle delays the offbeats of patterns that have it switched on. In song mode, each
+          bar picks a pattern for every machine. Random writes a new pattern on the machine you are editing.
         </p>
         <footer className="pb-2 text-center font-mono text-[10px] tracking-[0.22em] text-zinc-600 uppercase">
           Sonic Radiation · Dallas
@@ -698,20 +759,18 @@ export function Groovebox() {
         onOpenChange={setPaletteOpen}
         playing={playing}
         mode={state.mode}
-        scale={state.scale}
         wave={effectiveBassTone(state, focusLine).wave}
         onTogglePlay={togglePlay}
         onMode={(mode: PlayMode) => dispatchStudio({ type: "mode", mode })}
         onPreset={loadPreset}
         onSave={onSave}
         onLoad={onLoad}
-        onScale={(scale) => dispatchStudio({ type: "scale", scale })}
         onWave={(wave: BassWave) => dispatchStudio({ type: "bass-tone", line: focusLine, patch: { wave } })}
-        onWriteLine={writeLine}
         onClear={clearPattern}
         onCopy={copyPattern}
         onPaste={pastePattern}
         onUndo={undo}
+        onRedo={redo}
         onExport={onExport}
       />
     </div>

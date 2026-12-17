@@ -2,30 +2,17 @@
 
 import { useState } from "react"
 
-import { ChoiceSelect, LabeledSlider, Panel } from "@/components/groove/controls"
+import { LabeledSlider, Panel } from "@/components/groove/controls"
 import { Piano } from "@/components/groove/piano"
 import { STEP_GRID, StepNumbers, StepPad } from "@/components/groove/steps"
 import { Button } from "@/components/ui/button"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { noteName, NOTE_NAMES, rootMidi, SCALE_LABELS } from "@/lib/music/harmony"
+import { noteName, NOTE_NAMES, rootMidi } from "@/lib/music/harmony"
 import { effectiveBassTone, machineEnabled, type StudioAction } from "@/lib/music/studio"
-import {
-  ARP_DIRECTIONS,
-  ARP_RATES,
-  BASS_WAVES,
-  SCALE_IDS,
-  type ArpDirection,
-  type ArpRate,
-  type BassId,
-  type BassWave,
-  type ScaleId,
-  type StudioState,
-} from "@/lib/music/types"
+import { BASS_WAVES, type BassId, type BassWave, type StudioState } from "@/lib/music/types"
 
 const WAVE_LABELS: Record<BassWave, string> = { sawtooth: "Saw", square: "Square" }
-const DIRECTION_LABELS: Record<ArpDirection, string> = { up: "Up", down: "Down", upDown: "Up & down" }
-const RATE_LABELS: Record<ArpRate, string> = { 1: "16ths", 2: "8ths", 4: "Quarters" }
 
 export function BassPanel({
   line,
@@ -33,26 +20,22 @@ export function BassPanel({
   currentStep,
   held,
   canPaste,
-  canUndo,
   onChange,
   onNoteOn,
   onNoteOff,
   onCopy,
   onPaste,
-  onUndo,
 }: {
   line: BassId
   state: StudioState
   currentStep: number
   held: ReadonlySet<number>
   canPaste: boolean
-  canUndo: boolean
   onChange: (action: StudioAction) => void
   onNoteOn: (midi: number) => void
   onNoteOff: (midi: number) => void
   onCopy: () => void
   onPaste: () => void
-  onUndo: () => void
 }) {
   const [selected, setSelected] = useState(0)
   const machine = state[line]
@@ -111,8 +94,14 @@ export function BassPanel({
           >
             Clear
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={!canUndo} onClick={onUndo}>
-            Undo
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label={`Random ${line === "bassA" ? "Bass A" : "Bass B"}`}
+            onClick={() => onChange({ type: "random-pattern", track: line })}
+          >
+            Random
           </Button>
           <Toggle
             size="sm"
@@ -229,68 +218,6 @@ export function BassPanel({
             Use the main bass sound on this bar
           </Button>
         ) : null}
-        <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
-          <div className="sm:col-span-2 flex items-center justify-between gap-2">
-            <h3 className="font-mono text-[11px] tracking-[0.18em] text-zinc-400 uppercase">Line writer</h3>
-            <Button type="button" size="sm" onClick={() => onChange({ type: "write-line", line })}>
-              Write line
-            </Button>
-          </div>
-          <ChoiceSelect
-            label="Root"
-            value={String(state.root)}
-            options={NOTE_NAMES.map((name, index) => ({ value: String(index), label: name }))}
-            onChange={(value) => onChange({ type: "root", root: Number(value) })}
-          />
-          <ChoiceSelect
-            label="Scale"
-            value={state.scale}
-            options={SCALE_IDS.map((id) => ({ value: id, label: SCALE_LABELS[id] }))}
-            onChange={(scale: ScaleId) => onChange({ type: "scale", scale })}
-          />
-          <ChoiceSelect
-            label="Direction"
-            value={state.direction}
-            options={ARP_DIRECTIONS.map((id) => ({ value: id, label: DIRECTION_LABELS[id] }))}
-            onChange={(direction: ArpDirection) => onChange({ type: "direction", direction })}
-          />
-          <ChoiceSelect
-            label="Rate"
-            value={String(state.rate)}
-            options={ARP_RATES.map((rate) => ({ value: String(rate), label: RATE_LABELS[rate] }))}
-            onChange={(value) => {
-              const rate = Number(value)
-              if (rate === 1 || rate === 2 || rate === 4) onChange({ type: "rate", rate })
-            }}
-          />
-          <LabeledSlider
-            label="Line octave"
-            min={1}
-            max={6}
-            step={1}
-            value={state.lineOctave}
-            display={String(state.lineOctave)}
-            onChange={(octave) => onChange({ type: "line-octave", octave })}
-          />
-          <div className="flex items-end gap-1">
-            <Toggle
-              variant="outline"
-              pressed={state.chordSize === 4}
-              onPressedChange={(on) => onChange({ type: "chord-size", size: on ? 4 : 3 })}
-              aria-label="Four note chord"
-            >
-              {state.chordSize === 4 ? "7th" : "Triad"}
-            </Toggle>
-            <Toggle
-              variant="outline"
-              pressed={state.spreadOctave}
-              onPressedChange={(on) => onChange({ type: "spread", spread: on })}
-              aria-label="Repeat the root an octave up"
-            >
-              Octave
-            </Toggle>
-          </div>
-        </div>
         <Piano
           octave={state.keyboardOctave}
           held={held}

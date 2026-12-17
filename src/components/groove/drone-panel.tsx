@@ -45,6 +45,15 @@ export function DronePanel({ state, onChange }: { state: StudioState; onChange: 
           <Toggle size="sm" variant="outline" pressed={drone.drift} onPressedChange={(drift) => onChange({ type: "drone-drift", drift })} aria-label="Drift bands">
             Drift
           </Toggle>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label="Random drone"
+            onClick={() => onChange({ type: "random-pattern", track: "drone" })}
+          >
+            Random
+          </Button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {DRONE_BANDS.map((label, index) => (

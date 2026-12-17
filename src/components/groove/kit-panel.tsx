@@ -26,21 +26,17 @@ export function KitPanel({
   state,
   currentStep,
   canPaste,
-  canUndo,
   onChange,
   onCopy,
   onPaste,
-  onUndo,
 }: {
   kind: "warm" | "punch"
   state: StudioState
   currentStep: number
   canPaste: boolean
-  canUndo: boolean
   onChange: (action: StudioAction) => void
   onCopy: () => void
   onPaste: () => void
-  onUndo: () => void
 }) {
   if (kind === "warm") {
     return (
@@ -52,7 +48,7 @@ export function KitPanel({
         enabled={machineEnabled(state, "warm")}
         currentStep={currentStep}
         canPaste={canPaste}
-        canUndo={canUndo}
+        onRandom={() => onChange({ type: "random-pattern", track: "warm" })}
         onEnabled={(enabled) => onChange({ type: "machine-enabled", machine: "warm", enabled })}
         onCycle={(voice, step) => onChange({ type: "cycle-warm", voice, step })}
         onVoice={(voice, patch) => onChange({ type: "voice-warm", voice, patch })}
@@ -62,7 +58,6 @@ export function KitPanel({
         onClear={() => onChange({ type: "clear-pattern", machine: "warm" })}
         onCopy={onCopy}
         onPaste={onPaste}
-        onUndo={onUndo}
       />
     )
   }
@@ -74,9 +69,9 @@ export function KitPanel({
       machine={state.punch}
       enabled={machineEnabled(state, "punch")}
       currentStep={currentStep}
-      canPaste={canPaste}
-      canUndo={canUndo}
-      onEnabled={(enabled) => onChange({ type: "machine-enabled", machine: "punch", enabled })}
+        canPaste={canPaste}
+        onRandom={() => onChange({ type: "random-pattern", track: "punch" })}
+        onEnabled={(enabled) => onChange({ type: "machine-enabled", machine: "punch", enabled })}
       onCycle={(voice, step) => onChange({ type: "cycle-punch", voice, step })}
       onVoice={(voice, patch) => onChange({ type: "voice-punch", voice, patch })}
       onAccent={(step) => onChange({ type: "toggle-accent", kit: "punch", step })}
@@ -85,7 +80,6 @@ export function KitPanel({
       onClear={() => onChange({ type: "clear-pattern", machine: "punch" })}
       onCopy={onCopy}
       onPaste={onPaste}
-      onUndo={onUndo}
     />
   )
 }
@@ -98,7 +92,7 @@ function KitBody<V extends WarmVoice | PunchVoice>({
   enabled,
   currentStep,
   canPaste,
-  canUndo,
+  onRandom,
   onEnabled,
   onCycle,
   onVoice,
@@ -108,7 +102,6 @@ function KitBody<V extends WarmVoice | PunchVoice>({
   onClear,
   onCopy,
   onPaste,
-  onUndo,
 }: {
   title: string
   blurb: string
@@ -117,7 +110,7 @@ function KitBody<V extends WarmVoice | PunchVoice>({
   enabled: boolean
   currentStep: number
   canPaste: boolean
-  canUndo: boolean
+  onRandom: () => void
   onEnabled: (enabled: boolean) => void
   onCycle: (voice: V, step: number) => void
   onVoice: (voice: V, patch: Partial<VoiceSetting>) => void
@@ -127,7 +120,6 @@ function KitBody<V extends WarmVoice | PunchVoice>({
   onClear: () => void
   onCopy: () => void
   onPaste: () => void
-  onUndo: () => void
 }) {
   const [voice, setVoice] = useState<V>(voices[0] as V)
   const pattern = machine.patterns[machine.selected]
@@ -161,8 +153,8 @@ function KitBody<V extends WarmVoice | PunchVoice>({
           <Button type="button" size="sm" variant="outline" onClick={onClear}>
             Clear
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={!canUndo} onClick={onUndo}>
-            Undo
+          <Button type="button" size="sm" variant="outline" aria-label={`Random ${title}`} onClick={onRandom}>
+            Random
           </Button>
           <Toggle
             size="sm"

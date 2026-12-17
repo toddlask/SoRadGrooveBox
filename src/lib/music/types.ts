@@ -259,14 +259,6 @@ export type StudioState = {
   filter: FilterState
   song: SongBar[]
   keyboardOctave: number
-  lineOctave: number
-  root: number
-  scale: ScaleId
-  chordDegree: number
-  chordSize: 3 | 4
-  spreadOctave: boolean
-  direction: ArpDirection
-  rate: ArpRate
   stack: StackState
   drone: DroneState
 }

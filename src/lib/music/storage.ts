@@ -297,14 +297,6 @@ export function parseStudio(value: unknown): StudioState | null {
     song.push(parsed)
   }
   if (!isFiniteNumber(value.keyboardOctave) || !Number.isInteger(value.keyboardOctave)) return null
-  if (!isFiniteNumber(value.lineOctave) || !Number.isInteger(value.lineOctave)) return null
-  if (!isFiniteNumber(value.root) || !Number.isInteger(value.root)) return null
-  if (!isScaleId(value.scale)) return null
-  if (!isFiniteNumber(value.chordDegree) || !Number.isInteger(value.chordDegree)) return null
-  if (value.chordDegree < 0 || value.chordDegree >= SCALE_INTERVALS[value.scale].length) return null
-  if (value.chordSize !== 3 && value.chordSize !== 4) return null
-  if (typeof value.spreadOctave !== "boolean") return null
-  if (!isDirection(value.direction) || !isRate(value.rate)) return null
 
   const draft: StudioState = {
     version: 2,
@@ -352,14 +344,6 @@ export function parseStudio(value: unknown): StudioState | null {
     filter,
     song,
     keyboardOctave: value.keyboardOctave,
-    lineOctave: value.lineOctave,
-    root: value.root,
-    scale: value.scale,
-    chordDegree: value.chordDegree,
-    chordSize: value.chordSize,
-    spreadOctave: value.spreadOctave,
-    direction: value.direction,
-    rate: value.rate,
     stack: readStack(value.stack),
     drone: readDrone(value.drone),
   }
@@ -544,14 +528,6 @@ export function migrateLegacy(value: unknown): StudioState | null {
       },
       punch: { ...studio.punch, enabled: false },
       keyboardOctave: legacy.keyboardOctave,
-      lineOctave: legacy.arpOctave,
-      root: legacy.root,
-      scale: legacy.scale,
-      chordDegree: legacy.chordDegree,
-      chordSize: legacy.chordSize,
-      spreadOctave: legacy.spreadOctave,
-      direction: legacy.direction,
-      rate: legacy.rate,
       mode: "pattern" as const,
   }
   return studioReducer(
