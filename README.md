@@ -25,6 +25,7 @@ The app is a static Next.js page and can be deployed on Vercel without a custom 
 - `A`–`K` play the bass you are editing (Bass A from Mix). `Z` and `X` move the octave. Space starts and stops.
 - Ctrl or Cmd `K` opens the command palette.
 - Shuffle delays the offbeats of patterns that have Shuffle on. Bass patterns default to straight time.
+- Mix exports the current pattern, or the song loop, as WAV and MP3. Each machine also exports its own MIDI file.
 
 ## Third-party notices
 
@@ -41,3 +42,4 @@ These components are used inside this application. They are not redistributed as
 - Aceternity UI Spotlight (`src/components/ui/spotlight.tsx`): free to use in an application, including commercially. It is not included here as a library for others to reuse. https://ui.aceternity.com/licence
 - Animate UI slider primitive: MIT plus Commons Clause, © 2025 Elliot Sutton. You may use it in an application, including commercially. You may not sell or redistribute the component itself, alone or in a bundle.
 - React Bits Shiny Text (`src/components/ShinyText.tsx`): MIT plus Commons Clause, © David Haz. You may use it in an application, including commercially. You may not sell, sublicense, or redistribute the component on its own, in a bundle, or as a port.
+- LAME MP3 encoder via `@breezystack/lamejs`: LGPL. The package is used unmodified to encode the mix. https://lame.sourceforge.net/

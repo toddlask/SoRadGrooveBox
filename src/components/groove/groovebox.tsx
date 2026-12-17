@@ -20,6 +20,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { GrooveEngine, type AudioStatus } from "@/lib/audio/engine"
+import { downloadExport, type ExportKind } from "@/lib/export/download"
 import { noteName, SCALE_LABELS } from "@/lib/music/harmony"
 import {
   createTechno,
@@ -89,6 +90,7 @@ export function Groovebox() {
   const [held, setHeld] = useState<ReadonlySet<number>>(() => new Set())
   const [clip, setClip] = useState<Clip | null>(null)
   const [canUndo, setCanUndo] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const stateRef = useRef<StudioState | null>(null)
   const heldRef = useRef(new Set<number>())
   const announcedRef = useRef(false)
@@ -247,6 +249,24 @@ export function Groovebox() {
   function loadPreset(kind: "techno" | "trance") {
     dispatchStudio({ type: "replace", state: kind === "techno" ? createTechno() : createTrance() })
     toast.success(kind === "techno" ? "Techno groove loaded" : "Trance groove loaded")
+  }
+
+  function onExport(kind: ExportKind) {
+    const current = stateRef.current
+    if (!current || exporting) return
+    setExporting(true)
+    const label = kind === "wav" ? "WAV" : kind === "mp3" ? "MP3" : "MIDI"
+    const pending = toast.loading(`Rendering ${label}`)
+    void downloadExport(current, kind)
+      .then(() => {
+        toast.success(`${label} exported`, { id: pending })
+      })
+      .catch(() => {
+        toast.error(`${label} export failed`, { id: pending })
+      })
+      .finally(() => {
+        setExporting(false)
+      })
   }
 
   function onSave() {
@@ -621,7 +641,15 @@ export function Groovebox() {
             onUndo={undo}
           />
         ) : null}
-        {panel === "mix" ? <MixPanel state={state} currentStep={step} onChange={dispatchStudio} /> : null}
+        {panel === "mix" ? (
+          <MixPanel
+            state={state}
+            currentStep={step}
+            exporting={exporting}
+            onChange={dispatchStudio}
+            onExport={onExport}
+          />
+        ) : null}
 
         <p className="max-w-3xl text-xs leading-5 text-zinc-500">
           Keys A through K play {focusLine === "bassA" ? "Bass A" : "Bass B"} while you hold them. Z and X move
@@ -652,6 +680,7 @@ export function Groovebox() {
         onCopy={copyPattern}
         onPaste={pastePattern}
         onUndo={undo}
+        onExport={onExport}
       />
     </div>
   )

@@ -34,6 +34,7 @@ export function CommandMenu({
   onCopy,
   onPaste,
   onUndo,
+  onExport,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -54,6 +55,7 @@ export function CommandMenu({
   onCopy: () => void
   onPaste: () => void
   onUndo: () => void
+  onExport: (kind: "wav" | "mp3" | "bassA" | "bassB" | "warm" | "punch") => void
 }) {
   function run(action: () => void) {
     action()
@@ -95,6 +97,15 @@ export function CommandMenu({
             <CommandItem onSelect={() => run(onPaste)}>Paste pattern</CommandItem>
             <CommandItem onSelect={() => run(onClear)}>Clear pattern</CommandItem>
             <CommandItem onSelect={() => run(onUndo)}>Undo pattern edit</CommandItem>
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading="Export">
+            <CommandItem onSelect={() => run(() => onExport("wav"))}>Export mix as WAV</CommandItem>
+            <CommandItem onSelect={() => run(() => onExport("mp3"))}>Export mix as MP3</CommandItem>
+            <CommandItem onSelect={() => run(() => onExport("bassA"))}>Export Bass A MIDI</CommandItem>
+            <CommandItem onSelect={() => run(() => onExport("bassB"))}>Export Bass B MIDI</CommandItem>
+            <CommandItem onSelect={() => run(() => onExport("warm"))}>Export warm kit MIDI</CommandItem>
+            <CommandItem onSelect={() => run(() => onExport("punch"))}>Export punch kit MIDI</CommandItem>
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Scale">

@@ -4,6 +4,8 @@ import { ChoiceSelect, LabeledSlider, Panel } from "@/components/groove/controls
 import { STEP_GRID, StepNumbers, StepPad } from "@/components/groove/steps"
 import { Button } from "@/components/ui/button"
 import { Toggle } from "@/components/ui/toggle"
+import { EXPORT_TRACKS, TRACK_NAMES } from "@/lib/export/notes"
+import type { ExportKind } from "@/lib/export/download"
 import type { StudioAction } from "@/lib/music/studio"
 import {
   FILTER_MODES,
@@ -27,7 +29,19 @@ const TARGET_LABELS: Record<FilterTarget, string> = {
   punch: "Punch kit",
 }
 
-export function MixPanel({ state, currentStep, onChange }: { state: StudioState; currentStep: number; onChange: (action: StudioAction) => void }) {
+export function MixPanel({
+  state,
+  currentStep,
+  exporting,
+  onChange,
+  onExport,
+}: {
+  state: StudioState
+  currentStep: number
+  exporting: boolean
+  onChange: (action: StudioAction) => void
+  onExport: (kind: ExportKind) => void
+}) {
   return (
     <div className="grid gap-4">
       <Panel title="Mixer">
@@ -46,6 +60,27 @@ export function MixPanel({ state, currentStep, onChange }: { state: StudioState;
             display={String(state.mixer.master)}
             onChange={(level) => onChange({ type: "master", level })}
           />
+        </div>
+      </Panel>
+      <Panel title="Export">
+        <p className="mb-3 text-xs text-zinc-500">
+          {state.mode === "song"
+            ? `The song loop, ${state.loopBars} bar${state.loopBars === 1 ? "" : "s"} from bar ${state.loopStart + 1}.`
+            : "One bar of the patterns selected in pattern mode."}{" "}
+          WAV and MP3 are the mix. Each MIDI file is one machine.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" disabled={exporting} onClick={() => onExport("wav")}>
+            WAV
+          </Button>
+          <Button type="button" variant="outline" disabled={exporting} onClick={() => onExport("mp3")}>
+            MP3
+          </Button>
+          {EXPORT_TRACKS.map((track) => (
+            <Button key={track} type="button" variant="outline" disabled={exporting} onClick={() => onExport(track)}>
+              {TRACK_NAMES[track]} MIDI
+            </Button>
+          ))}
         </div>
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">
