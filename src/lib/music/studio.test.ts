@@ -12,8 +12,12 @@ import {
   gateMidis,
   hitGain,
   kitHits,
+  coveredTracks,
   nextSongBar,
   playbackAt,
+  PRESET_IDS,
+  PRESETS,
+  PRESET_TRACKS,
   studioReducer,
 } from "./studio"
 import { PUNCH_VOICES, STEP_COUNT, WARM_VOICES, type WarmVoice } from "./types"
@@ -176,6 +180,28 @@ describe("saved grooves", () => {
     )
     assert.equal(migrateLegacy({ ...legacy, scale: "lydian" }), null)
     assert.equal(migrateLegacy({ ...legacy, arpSteps: legacy.arpSteps.slice(0, 4) }), null)
+  })
+})
+
+describe("groove presets", () => {
+  it("restores every track, and each preset keeps its own stack and drone", () => {
+    const stacks = new Set<string>()
+    const drones = new Set<string>()
+    for (const id of PRESET_IDS) {
+      const fresh = PRESETS[id].create()
+      assert.deepEqual(coveredTracks(fresh), [...PRESET_TRACKS])
+      const edited = studioReducer(studioReducer(fresh, { type: "stack-tone", patch: { cutoff: 3, sync: 1 } }), {
+        type: "drone-band",
+        index: 0,
+        value: 1,
+      })
+      const loaded = studioReducer(edited, { type: "replace", state: PRESETS[id].create() })
+      for (const track of PRESET_TRACKS) assert.deepEqual(loaded[track], fresh[track])
+      stacks.add(`${fresh.stack.preset}:${fresh.stack.tone.sync}:${fresh.stack.steps.filter((step) => step.gate).length}`)
+      drones.add(`${fresh.drone.preset}:${fresh.drone.enabled}:${fresh.drone.home.join(".")}`)
+    }
+    assert.equal(stacks.size, PRESET_IDS.length)
+    assert.equal(drones.size, PRESET_IDS.length)
   })
 })
 

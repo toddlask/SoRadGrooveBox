@@ -1,6 +1,6 @@
 import { chordMidis, chordToneCount, generateArpSteps, resolveArpMidis, SCALE_INTERVALS } from "./harmony"
-import { defaultDrone, advanceDrone, droneFromPreset, type DronePresetId } from "./drone"
-import { defaultStack, stackPreset, stepStackPreset, withStackTone, type StackTone } from "./stack"
+import { advanceDrone, droneFromPreset, type DronePresetId, type DroneState } from "./drone"
+import { defaultStack, stackPreset, stepStackPreset, withStackTone, type StackState, type StackTone } from "./stack"
 import { clamp, clampBpm, clampSwing } from "./timing"
 import {
   FILTER_RHYTHMS,
@@ -732,6 +732,48 @@ export function machineEnabled(state: StudioState, machine: MachineId): boolean 
   return state.song[state.songIndex]?.[machine].enabled ?? false
 }
 
+/** Tracks a groove preset must set. Add a new track here and on StudioState. */
+export const PRESET_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone"] as const
+export type PresetTrack = (typeof PRESET_TRACKS)[number]
+
+export function coveredTracks(state: StudioState): PresetTrack[] {
+  const present: Record<PresetTrack, unknown> = {
+    bassA: state.bassA,
+    bassB: state.bassB,
+    warm: state.warm,
+    punch: state.punch,
+    stack: state.stack,
+    drone: state.drone,
+  }
+  return PRESET_TRACKS.filter((track) => present[track] != null)
+}
+
+function stackLine(
+  preset: string,
+  patch: Partial<StackTone>,
+  notes: readonly (number | null)[],
+  slides: readonly number[] = [],
+  accents: readonly number[] = [],
+): StackState {
+  return {
+    enabled: true,
+    preset,
+    tone: withStackTone(defaultStack().tone, patch),
+    steps: bassLine(notes, slides, accents).steps,
+  }
+}
+
+function droneBed(
+  preset: DronePresetId,
+  home: readonly number[],
+  enabled: boolean,
+  width: number,
+  drift = false,
+): DroneState {
+  const levels = home.map((value) => clamp(Math.round(value), 0, 100))
+  return { enabled, levels: [...levels], home: [...levels], width, drift, phase: 0, preset }
+}
+
 function shell(partial: {
   bpm: number
   shuffle: number
@@ -739,6 +781,8 @@ function shell(partial: {
   bassB: { tone: BassTone; line: BassPattern; enabled: boolean }
   warm: { main: KitPattern<WarmVoice>; alt?: KitPattern<WarmVoice>; enabled: boolean }
   punch: { main: KitPattern<PunchVoice>; alt?: KitPattern<PunchVoice>; enabled: boolean }
+  stack: StackState
+  drone: DroneState
   song: SongBar[]
   loopBars: number
   root: number
@@ -803,8 +847,8 @@ function shell(partial: {
     spreadOctave: partial.spreadOctave,
     direction: partial.direction,
     rate: partial.rate,
-    stack: defaultStack(),
-    drone: defaultDrone(),
+    stack: partial.stack,
+    drone: partial.drone,
   }
 }
 
@@ -871,6 +915,14 @@ export function createTechno(): StudioState {
     direction: "up",
     rate: 2,
     bassBDelay: 34,
+    stack: stackLine(
+      "techno-stab",
+      { wave1: "saw", wave2: "square", cutoff: 58, decay: 16, sustain: 18, voices: 2, level: 52, filterEnv: 50 },
+      [null, null, 60, null, null, null, 64, null, null, null, 60, null, null, null, 67, null],
+      [],
+      [2, 6, 10, 14],
+    ),
+    drone: droneBed("hum", [28, 10, 0, 0, 0, 0, 0, 0], false, 18),
     song: [
       drums,
       drums,
@@ -940,6 +992,13 @@ export function createTrance(): StudioState {
     direction: "up",
     rate: 1,
     bassBDelay: 48,
+    stack: stackLine(
+      "trance-pad",
+      { wave1: "saw", wave2: "triangle", cutoff: 64, attack: 28, sustain: 72, release: 50, voices: 6, drift: 26, level: 46, filterEnv: 42 },
+      [76, null, null, null, 79, null, null, null, 84, null, null, null, 76, null, null, null],
+      [0, 4, 8],
+    ),
+    drone: droneBed("space", [0, 4, 8, 14, 20, 26, 16, 6], false, 72),
     song: [
       { ...full, bassB: bassSlot("A1", false), bassA: bassSlot("A1", true, { ...toneA, cutoff: 28 }) },
       { ...full, bassB: bassSlot("A1", false), bassA: bassSlot("A1", true, { ...toneA, cutoff: 36 }) },
@@ -1045,6 +1104,14 @@ export function createBody(): StudioState {
       direction: "up",
       rate: 2,
       bassBDelay: 18,
+      stack: stackLine(
+        "body-sync",
+        { wave1: "square", wave2: "saw", sync: 74, xmod: 20, cutoff: 34, resonance: 48, decay: 16, sustain: 28, voices: 1, level: 62, filterEnv: 66, pitchEnv: 22 },
+        [57, null, 57, 60, 57, null, 57, 64, null, 57, 60, null, 57, 55, 57, 60],
+        [3, 13],
+        [0, 4, 6, 12],
+      ),
+      drone: droneBed("hum", [70, 46, 18, 6, 0, 0, 0, 0], true, 14),
       song: [drums, drums, low, low, full, full, full, { ...full, punch: slot("A2", true) }],
     }),
     58,
@@ -1092,6 +1159,14 @@ export function createMarch(): StudioState {
       direction: "up",
       rate: 2,
       bassBDelay: 10,
+      stack: stackLine(
+        "march-horn",
+        { wave1: "saw", wave2: "square", cutoff: 40, attack: 18, sustain: 74, voices: 4, drift: 8, level: 54, filterEnv: 40 },
+        [52, null, null, null, null, null, 55, null, 52, null, null, null, null, null, 59, null],
+        [],
+        [0, 6, 14],
+      ),
+      drone: droneBed("hum", [78, 34, 10, 0, 0, 0, 0, 0], true, 8),
       song: [
         { ...bed, bassA: bassSlot("A1", false) },
         { ...bed, bassA: bassSlot("A1", false) },
@@ -1143,6 +1218,14 @@ export function createWire(): StudioState {
       direction: "up",
       rate: 1,
       bassBDelay: 16,
+      stack: stackLine(
+        "wire-sync",
+        { wave1: "saw", wave2: "saw", detune: 12, mix: 52, sync: 82, xmod: 26, cutoff: 48, resonance: 36, decay: 12, sustain: 52, voices: 1, level: 58, filterEnv: 62, pitchEnv: 18 },
+        [57, 60, 57, 60, 57, 64, 57, 60, 57, 60, 57, 55, 57, 60, 57, 64],
+        [6, 11],
+        [0, 4, 8, 12],
+      ),
+      drone: droneBed("aurora", [8, 6, 4, 12, 22, 32, 18, 8], true, 64, true),
       song: [full, full, full, { ...full, bassB: bassSlot("A1", false) }],
     }),
     50,

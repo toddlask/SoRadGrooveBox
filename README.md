@@ -4,7 +4,7 @@ A browser groovebox for Sonic Radiation. Two monophonic resonant bass lines, a d
 
 Every sound is synthesized with the Web Audio API. Nothing is downloaded as a sample.
 
-Audio starts only after Play, a piano key, or a computer key. Grooves are saved in this browser (`localStorage` key `sorad-groovebox.v2`). An older `sorad-groovebox.v1` pattern loads into the warm kit and Bass A. Techno, Trance, Body, March, and Wire load starter songs. Body, March, and Wire are original electronic-body grooves: a driven bass, hard drums, and short stabs. Stack is an eight-voice synthesizer with its own step sequence. Drone is a layered ambient bed; its MIDI file is controller data because the drone has no notes.
+Audio starts only after Play, a piano key, or a computer key. Grooves are saved in this browser (`localStorage` key `sorad-groovebox.v2`). An older `sorad-groovebox.v1` pattern loads into the warm kit and Bass A. Techno, Trance, Body, March, and Wire each restore every track: both bass lines, both drum kits, the stack, and the drone. Body, March, and Wire are original electronic-body grooves: a driven bass, hard drums, and short stabs. Stack is an eight-voice synthesizer with its own step sequence. Drone is a layered ambient bed; its MIDI file is controller data because the drone has no notes.
 
 ## Scripts
 

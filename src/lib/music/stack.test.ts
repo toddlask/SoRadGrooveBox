@@ -25,11 +25,11 @@ describe("stack synth", () => {
   it("exports the step sequence as its own MIDI track when the stack is on", () => {
     let groove = studioReducer(createTechno(), { type: "stack-enabled", enabled: true })
     const notes = exportNotes(groove).stack
-    assert.deepEqual(notes.map((note) => note.midi).slice(0, 4), [45, 48, 52, 48])
+    assert.deepEqual(notes.map((note) => note.midi), [60, 64, 60, 67])
     assert.equal(notes[0]?.channel, 4)
     assert.ok(notes.some((note) => note.velocity > 100))
     const file = readMidiNotes(encodeMidi({ name: "Stack", bpm: groove.bpm, notes }))
-    assert.equal(file[0]?.midi, 45)
+    assert.equal(file[0]?.midi, 60)
     groove = studioReducer(groove, { type: "stack-enabled", enabled: false })
     assert.equal(exportNotes(groove).stack.length, 0)
     const saved = addUserPreset([], { name: "Night", tone: groove.stack.tone })

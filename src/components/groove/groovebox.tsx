@@ -511,6 +511,10 @@ export function Groovebox() {
             data-mode={state.mode}
             data-bpm={state.bpm}
             data-panel={panel}
+            data-stack={state.stack.preset}
+            data-stack-on={state.stack.enabled ? "true" : "false"}
+            data-drone={state.drone.preset}
+            data-drone-on={state.drone.enabled ? "true" : "false"}
           >
             {state.mode === "song"
               ? `Song · bar ${bar + 1} · ${playing ? `step ${step + 1} / 16` : "stopped"}`
