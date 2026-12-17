@@ -1,5 +1,6 @@
 import { createBass, releaseBass, soundBass } from "@/lib/audio/bass"
 import { createGrowl, releaseGrowl, soundGrowl, type GrowlNodes } from "@/lib/audio/growl-voice"
+import { applyGuitar, createGuitar, releaseGuitar, soundGuitar, type GuitarNodes } from "@/lib/audio/guitar-voice"
 import { type Channel, createStudioGraph, distortionCurve, type StudioGraph } from "@/lib/audio/graph"
 import { applyDroneBed, createDroneBed, type DroneBed } from "@/lib/audio/drone-bed"
 import { freshSchedule, scheduleStep, stopSchedule, type ScheduleMemory } from "@/lib/audio/schedule"
@@ -33,6 +34,7 @@ export class GrooveEngine {
   private stackNode: AudioWorkletNode | null = null
   private droneBed: DroneBed | null = null
   private growl: GrowlNodes | null = null
+  private guitar: GuitarNodes | null = null
   private stackNotes = new Map<number, number>()
   private channels: Partial<Record<MachineId, Channel>> = {}
   private memory: ScheduleMemory = freshSchedule()
@@ -125,6 +127,19 @@ export class GrooveEngine {
     return ctx
   }
 
+  guitarDown(midi: number): void {
+    const state = this.hooks.read()
+    if (!this.guitar || !this.ctx || (state.guitar.enabled && this.playing)) return
+    soundGuitar(this.guitar, this.ctx.currentTime, midi, false, false, state.guitar.tone, 0)
+    this.requestPaint()
+  }
+
+  guitarUp(): void {
+    const state = this.hooks.read()
+    if (!this.guitar || !this.ctx || (state.guitar.enabled && this.playing)) return
+    releaseGuitar(this.guitar, this.ctx.currentTime)
+  }
+
   growlDown(midi: number): void {
     const state = this.hooks.read()
     if (!this.growl || !this.ctx || (state.growl.enabled && this.playing)) return
@@ -184,6 +199,9 @@ export class GrooveEngine {
     if (this.growl && this.ctx && !(this.playing && this.hooks.read().growl.enabled)) {
       releaseGrowl(this.growl, this.ctx.currentTime)
     }
+    if (this.guitar && this.ctx && !(this.playing && this.hooks.read().guitar.enabled)) {
+      releaseGuitar(this.guitar, this.ctx.currentTime)
+    }
     if (!this.ctx) return
     const time = this.ctx.currentTime
     for (const voice of Object.values(this.live)) {
@@ -233,6 +251,7 @@ export class GrooveEngine {
     this.filterStamp = toneStamp
     if (this.stackNode) applyStackTone(this.stackNode, state.stack.tone, now, true)
     if (this.droneBed) applyDroneBed(this.droneBed, state.drone, now, true)
+    if (this.guitar) applyGuitar(this.guitar, state.guitar.tone, now)
     if (state.drone.enabled) this.requestPaint()
   }
 
@@ -267,6 +286,7 @@ export class GrooveEngine {
     const stack = await createStackNode(ctx)
     stack.connect(graph.master)
     const growl = createGrowl(ctx, graph.master)
+    const guitar = createGuitar(ctx, graph.master)
     const drone = createDroneBed(ctx, graph.master, noise)
     this.ctx = ctx
     this.master = graph.master
@@ -282,6 +302,8 @@ export class GrooveEngine {
     this.memory.stack = stack
     this.growl = growl
     this.memory.growl = growl
+    this.guitar = guitar
+    this.memory.guitar = guitar
     this.droneBed = drone
   }
 

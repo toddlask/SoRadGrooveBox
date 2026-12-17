@@ -18,7 +18,7 @@ import {
 const REST: BassStep = { midi: 36, gate: false, accent: false, slide: false }
 const SIXTEENTH = MIDI_PPQ / 4
 
-export const EXPORT_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone", "growl"] as const
+export const EXPORT_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone", "growl", "guitar"] as const
 export type ExportTrack = (typeof EXPORT_TRACKS)[number]
 
 const DRUM_NOTES: Record<WarmVoice | PunchVoice, number> = {
@@ -41,6 +41,7 @@ export const TRACK_NAMES: Record<ExportTrack, string> = {
   stack: "Stack",
   drone: "Drone",
   growl: "Growl",
+  guitar: "Guitar",
   bassA: "Bass A",
   bassB: "Bass B",
   warm: "Warm kit",
@@ -131,27 +132,33 @@ function collectVoices<V extends WarmVoice | PunchVoice>(
   return notes
 }
 
-function collectGrowl(state: StudioState, bars: readonly number[]): MidiNote[] {
-  if (!state.growl.enabled) return []
+function collectSteps(
+  state: StudioState,
+  steps: readonly BassStep[],
+  enabled: boolean,
+  channel: number,
+  bars: readonly number[],
+): MidiNote[] {
+  if (!enabled) return []
   const notes: MidiNote[] = []
   let held: Held | null = null
   let prior: BassStep | null = null
   bars.forEach((_bar, index) => {
     for (let step = 0; step < STEP_COUNT; step += 1) {
       const tick = index * STEP_COUNT * SIXTEENTH + stepTick(step, state.shuffle, false)
-      const current = state.growl.steps[step] ?? REST
+      const current = steps[step] ?? REST
       const event = bassEvent(current, prior)
       prior = current
       if (event.kind === "silent") {
-        held = closeHeld(notes, held, tick, 6)
+        held = closeHeld(notes, held, tick, channel)
         continue
       }
       if (held !== null && event.glide && held.midi === event.midi) continue
-      held = closeHeld(notes, held, tick, 6)
+      held = closeHeld(notes, held, tick, channel)
       held = { midi: event.midi, tick, velocity: event.accent ? 114 : 86 }
     }
   })
-  closeHeld(notes, held, bars.length * STEP_COUNT * SIXTEENTH, 6)
+  closeHeld(notes, held, bars.length * STEP_COUNT * SIXTEENTH, channel)
   return notes
 }
 
@@ -188,7 +195,8 @@ export function exportNotes(state: StudioState): Record<ExportTrack, MidiNote[]>
     punch: collectVoices(state, PUNCH_VOICES, (bar) => playbackAt(state, bar).punch, bars),
     stack: collectStack(state, bars),
     drone: [],
-    growl: collectGrowl(state, bars),
+    growl: collectSteps(state, state.growl.steps, state.growl.enabled, 6, bars),
+    guitar: collectSteps(state, state.guitar.steps, state.guitar.enabled, 7, bars),
   }
 }
 

@@ -1,5 +1,6 @@
 import { createBass, releaseBass, soundBass, stopBass, type BassNodes } from "@/lib/audio/bass"
 import { releaseGrowl, soundGrowl, type GrowlNodes } from "@/lib/audio/growl-voice"
+import { releaseGuitar, soundGuitar, type GuitarNodes } from "@/lib/audio/guitar-voice"
 import { type StudioGraph } from "@/lib/audio/graph"
 import { chokeGain, triggerVoice } from "@/lib/audio/voices"
 import { setStackVoice, silenceStack, stackFrequency } from "@/lib/audio/stack-output"
@@ -26,6 +27,8 @@ export type ScheduleMemory = {
   stackPrior: BassStep | null
   growl: GrowlNodes | null
   growlPrior: BassStep | null
+  guitar: GuitarNodes | null
+  guitarPrior: BassStep | null
 }
 
 export function freshSchedule(): ScheduleMemory {
@@ -37,6 +40,8 @@ export function freshSchedule(): ScheduleMemory {
     stackPrior: null,
     growl: null,
     growlPrior: null,
+    guitar: null,
+    guitarPrior: null,
   }
 }
 
@@ -54,11 +59,13 @@ export function stopSchedule(memory: ScheduleMemory, time: number): void {
   chokeGain(memory.hats.punch, time)
   silenceStack(memory.stack, time)
   if (memory.growl) releaseGrowl(memory.growl, time)
+  if (memory.guitar) releaseGuitar(memory.guitar, time)
   memory.prior = { bassA: null, bassB: null }
   memory.sequence = {}
   memory.hats = { warm: null, punch: null }
   memory.stackPrior = null
   memory.growlPrior = null
+  memory.guitarPrior = null
 }
 
 function eventTime(grid: number, state: StudioState, swings: boolean, step: number): number {
@@ -175,6 +182,26 @@ export function scheduleStep(
   scheduleFilter(graph, state, bar, step, grid)
   scheduleStack(memory, state, step, grid)
   scheduleGrowl(memory, state, step, grid)
+  scheduleGuitar(memory, state, step, grid)
+}
+
+function scheduleGuitar(memory: ScheduleMemory, state: StudioState, step: number, grid: number): void {
+  const voice = memory.guitar
+  if (!voice) return
+  const current = state.guitar.steps[step] ?? REST
+  if (!state.guitar.enabled) {
+    releaseGuitar(voice, grid)
+    memory.guitarPrior = null
+    return
+  }
+  const event = bassEvent(current, memory.guitarPrior)
+  memory.guitarPrior = current
+  if (event.kind === "silent") {
+    releaseGuitar(voice, grid)
+    return
+  }
+  const glide = event.glide ? Math.min(0.09, stepDurationSeconds(state.bpm) * 0.55) : 0
+  soundGuitar(voice, grid, event.midi, event.glide, event.accent, state.guitar.tone, glide)
 }
 
 function scheduleGrowl(memory: ScheduleMemory, state: StudioState, step: number, grid: number): void {

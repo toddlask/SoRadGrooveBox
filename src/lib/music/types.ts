@@ -1,5 +1,6 @@
 import type { DroneState } from "@/lib/music/drone"
 import type { GrowlState } from "@/lib/music/growl"
+import type { GuitarState } from "@/lib/music/guitar"
 import type { StackState } from "@/lib/music/stack"
 
 export const STEP_COUNT = 16
@@ -263,6 +264,7 @@ export type StudioState = {
   stack: StackState
   drone: DroneState
   growl: GrowlState
+  guitar: GuitarState
 }
 
 export type BassEvent =

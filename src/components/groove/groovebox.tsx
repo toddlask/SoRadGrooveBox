@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { BassPanel } from "@/components/groove/bass-panel"
 import { DronePanel } from "@/components/groove/drone-panel"
 import { GrowlPanel } from "@/components/groove/growl-panel"
+import { GuitarPanel } from "@/components/groove/guitar-panel"
 import { StackPanel } from "@/components/groove/stack-panel"
 import { CommandMenu } from "@/components/groove/command-menu"
 import { BpmField, LabeledSlider } from "@/components/groove/controls"
@@ -69,7 +70,7 @@ import {
   type WarmVoice,
 } from "@/lib/music/types"
 
-type PanelId = MachineId | "stack" | "drone" | "growl" | "mix"
+type PanelId = MachineId | "stack" | "drone" | "growl" | "guitar" | "mix"
 
 type Clip =
   | { kind: "bass"; pattern: BassPattern }
@@ -84,6 +85,7 @@ const PANELS: { id: PanelId; label: string }[] = [
   { id: "stack", label: "Stack" },
   { id: "drone", label: "Drone" },
   { id: "growl", label: "Growl" },
+  { id: "guitar", label: "Guitar" },
   { id: "mix", label: "Mix" },
 ]
 
@@ -169,6 +171,7 @@ export function Groovebox() {
       if (!heldRef.current.has(midi)) return
       if (panelRef.current === "stack") engine.stackDown(midi)
       else if (panelRef.current === "growl") engine.growlDown(midi)
+      else if (panelRef.current === "guitar") engine.guitarDown(midi)
       else engine.keyDown(midi)
     }).catch(() => {
       heldRef.current.delete(midi)
@@ -183,6 +186,7 @@ export function Groovebox() {
     setHeld(new Set(heldRef.current))
     if (panelRef.current === "stack") engineRef.current?.stackUp(midi)
     else if (panelRef.current === "growl") engineRef.current?.growlUp()
+    else if (panelRef.current === "guitar") engineRef.current?.guitarUp()
     else engineRef.current?.keyUp(midi)
   }, [])
 
@@ -754,6 +758,8 @@ export function Groovebox() {
             data-drone-home={state.drone.home.join(",")}
             data-growl={sequenceMark(state.growl.steps)}
             data-growl-on={state.growl.enabled ? "true" : "false"}
+            data-guitar={sequenceMark(state.guitar.steps)}
+            data-guitar-on={state.guitar.enabled ? "true" : "false"}
           >
             {state.mode === "song"
               ? `Song · bar ${bar + 1} · ${playing ? `step ${step + 1} / 16` : "stopped"}`
@@ -781,6 +787,7 @@ export function Groovebox() {
                   next === "stack" ||
                   next === "drone" ||
                   next === "growl" ||
+                  next === "guitar" ||
                   next === "mix"
                 ) {
                   heldRef.current.clear()
@@ -911,6 +918,7 @@ export function Groovebox() {
         {panel === "stack" ? <StackPanel state={state} currentStep={showStep} onChange={dispatchStudio} /> : null}
         {panel === "drone" ? <DronePanel state={state} onChange={dispatchStudio} /> : null}
         {panel === "growl" ? <GrowlPanel state={state} currentStep={step} onChange={dispatchStudio} /> : null}
+        {panel === "guitar" ? <GuitarPanel state={state} currentStep={step} onChange={dispatchStudio} /> : null}
         {panel === "mix" ? (
           <MixPanel
             state={state}
