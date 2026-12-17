@@ -18,7 +18,7 @@ import {
 const REST: BassStep = { midi: 36, gate: false, accent: false, slide: false }
 const SIXTEENTH = MIDI_PPQ / 4
 
-export const EXPORT_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone"] as const
+export const EXPORT_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone", "growl"] as const
 export type ExportTrack = (typeof EXPORT_TRACKS)[number]
 
 const DRUM_NOTES: Record<WarmVoice | PunchVoice, number> = {
@@ -40,6 +40,7 @@ const DRUM_NOTES: Record<WarmVoice | PunchVoice, number> = {
 export const TRACK_NAMES: Record<ExportTrack, string> = {
   stack: "Stack",
   drone: "Drone",
+  growl: "Growl",
   bassA: "Bass A",
   bassB: "Bass B",
   warm: "Warm kit",
@@ -130,6 +131,30 @@ function collectVoices<V extends WarmVoice | PunchVoice>(
   return notes
 }
 
+function collectGrowl(state: StudioState, bars: readonly number[]): MidiNote[] {
+  if (!state.growl.enabled) return []
+  const notes: MidiNote[] = []
+  let held: Held | null = null
+  let prior: BassStep | null = null
+  bars.forEach((_bar, index) => {
+    for (let step = 0; step < STEP_COUNT; step += 1) {
+      const tick = index * STEP_COUNT * SIXTEENTH + stepTick(step, state.shuffle, false)
+      const current = state.growl.steps[step] ?? REST
+      const event = bassEvent(current, prior)
+      prior = current
+      if (event.kind === "silent") {
+        held = closeHeld(notes, held, tick, 6)
+        continue
+      }
+      if (held !== null && event.glide && held.midi === event.midi) continue
+      held = closeHeld(notes, held, tick, 6)
+      held = { midi: event.midi, tick, velocity: event.accent ? 114 : 86 }
+    }
+  })
+  closeHeld(notes, held, bars.length * STEP_COUNT * SIXTEENTH, 6)
+  return notes
+}
+
 function collectStack(state: StudioState, bars: readonly number[]): MidiNote[] {
   if (!state.stack.enabled) return []
   const notes: MidiNote[] = []
@@ -163,6 +188,7 @@ export function exportNotes(state: StudioState): Record<ExportTrack, MidiNote[]>
     punch: collectVoices(state, PUNCH_VOICES, (bar) => playbackAt(state, bar).punch, bars),
     stack: collectStack(state, bars),
     drone: [],
+    growl: collectGrowl(state, bars),
   }
 }
 

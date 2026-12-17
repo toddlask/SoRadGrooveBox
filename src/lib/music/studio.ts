@@ -1,4 +1,5 @@
 import { advanceDrone, droneFromPreset, type DronePresetId, type DroneState } from "./drone"
+import { defaultGrowl, withGrowlTone, type GrowlState, type GrowlTone } from "./growl"
 import { defaultStack, stackPreset, stepStackPreset, withStackTone, type StackState, type StackTone } from "./stack"
 import { clamp, clampBpm, clampSwing } from "./timing"
 import {
@@ -39,7 +40,7 @@ import {
   type WarmVoice,
 } from "./types"
 
-export const PATTERN_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone"] as const
+export const PATTERN_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone", "growl"] as const
 export type PatternTrack = (typeof PATTERN_TRACKS)[number]
 
 export type StudioAction =
@@ -79,6 +80,9 @@ export type StudioAction =
   | { type: "stack-enabled"; enabled: boolean }
   | { type: "stack-tone"; patch: Partial<StackTone> }
   | { type: "stack-step"; step: number; patch: Partial<BassStep> }
+  | { type: "growl-enabled"; enabled: boolean }
+  | { type: "growl-tone"; patch: Partial<GrowlTone> }
+  | { type: "growl-step"; step: number; patch: Partial<BassStep> }
   | { type: "stack-preset"; id: string }
   | { type: "stack-step-preset"; direction: 1 | -1 }
   | { type: "drone-enabled"; enabled: boolean }
@@ -103,6 +107,7 @@ const HISTORY_EDITS: ReadonlySet<StudioAction["type"]> = new Set([
   "paste-warm",
   "paste-punch",
   "stack-step",
+  "growl-step",
   "random-pattern",
   "drone-band",
   "stack-preset",
@@ -444,6 +449,8 @@ export function randomPattern(state: StudioState, track: PatternTrack, rng: Rng 
       return updatePunch(state, randomKit(state.punch.patterns[state.punch.selected], PUNCH_VOICES, rng))
     case "stack":
       return { ...state, stack: { ...state.stack, steps: randomSteps(rng, 48, 76) } }
+    case "growl":
+      return { ...state, growl: { ...state.growl, steps: randomSteps(rng, 43, 72) } }
     case "drone": {
       const home = Array.from({ length: 8 }, () => roll(rng, 101))
       return { ...state, drone: { ...state.drone, home, levels: [...home], phase: 0 } }
@@ -792,7 +799,7 @@ export function machineEnabled(state: StudioState, machine: MachineId): boolean 
 }
 
 /** Tracks a groove preset must set. Add a new track here and on StudioState. */
-export const PRESET_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone"] as const
+export const PRESET_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone", "growl"] as const
 export type PresetTrack = (typeof PRESET_TRACKS)[number]
 
 export function coveredTracks(state: StudioState): PresetTrack[] {
@@ -803,6 +810,7 @@ export function coveredTracks(state: StudioState): PresetTrack[] {
     punch: state.punch,
     stack: state.stack,
     drone: state.drone,
+    growl: state.growl,
   }
   return PRESET_TRACKS.filter((track) => present[track] != null)
 }
@@ -818,6 +826,20 @@ function stackLine(
     enabled: true,
     preset,
     tone: withStackTone(defaultStack().tone, patch),
+    steps: bassLine(notes, slides, accents).steps,
+  }
+}
+
+function growlLine(
+  patch: Partial<GrowlTone>,
+  notes: readonly (number | null)[],
+  slides: readonly number[] = [],
+  accents: readonly number[] = [],
+  enabled = true,
+): GrowlState {
+  return {
+    enabled,
+    tone: withGrowlTone(defaultGrowl().tone, patch),
     steps: bassLine(notes, slides, accents).steps,
   }
 }
@@ -842,6 +864,7 @@ function shell(partial: {
   punch: { main: KitPattern<PunchVoice>; alt?: KitPattern<PunchVoice>; enabled: boolean }
   stack: StackState
   drone: DroneState
+  growl: GrowlState
   song: SongBar[]
   loopBars: number
   bassBDelay?: number
@@ -893,6 +916,7 @@ function shell(partial: {
     keyboardOctave: 3,
     stack: partial.stack,
     drone: partial.drone,
+    growl: partial.growl,
   }
 }
 
@@ -948,6 +972,12 @@ export function createTechno(): StudioState {
       [null, null, 60, null, null, null, 64, null, null, null, 60, null, null, null, 67, null],
       [],
       [2, 6, 10, 14],
+    ),
+    growl: growlLine(
+      { sync: 70, growl: 82, cutoff: 26, drive: 40, level: 40 },
+      [null, null, 64, null, null, 67, null, null, null, null, 64, null, null, 72, null, null],
+      [],
+      [2, 5, 13],
     ),
     drone: droneBed("hum", [28, 10, 0, 0, 0, 0, 0, 0], false, 18),
     song: [
@@ -1006,6 +1036,11 @@ export function createTrance(): StudioState {
       "trance-pad",
       { wave1: "saw", wave2: "triangle", cutoff: 64, attack: 28, sustain: 72, release: 50, voices: 6, drift: 26, level: 46, filterEnv: 42 },
       [76, null, null, null, 79, null, null, null, 84, null, null, null, 76, null, null, null],
+      [0, 4, 8],
+    ),
+    growl: growlLine(
+      { sync: 48, growl: 64, cutoff: 42, decay: 48, level: 34 },
+      [76, null, null, null, 79, null, null, null, 72, null, null, null, 76, null, null, null],
       [0, 4, 8],
     ),
     drone: droneBed("space", [0, 4, 8, 14, 20, 26, 16, 6], false, 72),
@@ -1114,6 +1149,12 @@ export function createBody(): StudioState {
         [3, 13],
         [0, 4, 6, 12],
       ),
+      growl: growlLine(
+        { sync: 84, growl: 88, cutoff: 22, resonance: 80, drive: 62, level: 58 },
+        [52, null, 52, 55, null, null, 48, null, 52, null, 55, null, 52, 50, null, 48],
+        [2, 13],
+        [0, 6, 12],
+      ),
       drone: droneBed("hum", [70, 46, 18, 6, 0, 0, 0, 0], true, 14),
       song: [drums, drums, low, low, full, full, full, { ...full, punch: slot("A2", true) }],
     }),
@@ -1161,6 +1202,12 @@ export function createMarch(): StudioState {
         [52, null, null, null, null, null, 55, null, 52, null, null, null, null, null, 59, null],
         [],
         [0, 6, 14],
+      ),
+      growl: growlLine(
+        { sync: 76, growl: 70, cutoff: 18, decay: 40, drive: 54, level: 50 },
+        [40, null, null, null, null, null, 43, null, null, null, null, null, 40, null, null, 47],
+        [6],
+        [0, 6, 15],
       ),
       drone: droneBed("hum", [78, 34, 10, 0, 0, 0, 0, 0], true, 8),
       song: [
@@ -1211,6 +1258,12 @@ export function createWire(): StudioState {
         "wire-sync",
         { wave1: "saw", wave2: "saw", detune: 12, mix: 52, sync: 82, xmod: 26, cutoff: 48, resonance: 36, decay: 12, sustain: 52, voices: 1, level: 58, filterEnv: 62, pitchEnv: 18 },
         [57, 60, 57, 60, 57, 64, 57, 60, 57, 60, 57, 55, 57, 60, 57, 64],
+        [6, 11],
+        [0, 4, 8, 12],
+      ),
+      growl: growlLine(
+        { sync: 90, growl: 86, cutoff: 34, resonance: 64, drive: 58, decay: 16, level: 52 },
+        [57, 60, 57, 64, 57, 60, 55, 57, 60, 64, 67, 64, 60, 57, 55, 52],
         [6, 11],
         [0, 4, 8, 12],
       ),
@@ -1509,6 +1562,17 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
     }
     case "filter-rhythm":
       return { ...state, filter: { ...state.filter, steps: rhythmSteps(action.rhythm) } }
+    case "growl-enabled":
+      return { ...state, growl: { ...state.growl, enabled: action.enabled } }
+    case "growl-tone":
+      return { ...state, growl: { ...state.growl, tone: withGrowlTone(state.growl.tone, action.patch) } }
+    case "growl-step": {
+      if (action.step < 0 || action.step >= STEP_COUNT) return state
+      return {
+        ...state,
+        growl: { ...state.growl, steps: cloneBassSteps(state.growl.steps, action.step, action.patch) },
+      }
+    }
     case "stack-enabled":
       return { ...state, stack: { ...state.stack, enabled: action.enabled } }
     case "stack-tone":

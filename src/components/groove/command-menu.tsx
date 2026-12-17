@@ -49,7 +49,7 @@ export function CommandMenu({
   onPaste: () => void
   onUndo: () => void
   onRedo: () => void
-  onExport: (kind: "wav" | "mp3" | "bassA" | "bassB" | "warm" | "punch" | "stack" | "drone") => void
+  onExport: (kind: "wav" | "mp3" | "bassA" | "bassB" | "warm" | "punch" | "stack" | "drone" | "growl") => void
 }) {
   function run(action: () => void) {
     action()
@@ -105,6 +105,7 @@ export function CommandMenu({
             <CommandItem onSelect={() => run(() => onExport("punch"))}>Export punch kit MIDI</CommandItem>
             <CommandItem onSelect={() => run(() => onExport("stack"))}>Export stack MIDI</CommandItem>
             <CommandItem onSelect={() => run(() => onExport("drone"))}>Export drone MIDI</CommandItem>
+            <CommandItem onSelect={() => run(() => onExport("growl"))}>Export growl MIDI</CommandItem>
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Bass wave">

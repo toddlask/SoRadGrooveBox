@@ -1,4 +1,5 @@
 import { defaultDrone, type DronePresetId, type DroneState } from "./drone"
+import { defaultGrowl, withGrowlTone, type GrowlState } from "./growl"
 import { chordMidis, resolveArpMidis, SCALE_INTERVALS } from "./harmony"
 import { defaultStack, withStackTone, type StackState, type StackTone } from "./stack"
 import { cutoffToSlider } from "./timing"
@@ -346,6 +347,7 @@ export function parseStudio(value: unknown): StudioState | null {
     keyboardOctave: value.keyboardOctave,
     stack: readStack(value.stack),
     drone: readDrone(value.drone),
+    growl: readGrowl(value.growl),
   }
   return studioReducer(studioReducer(draft, { type: "bpm", bpm: draft.bpm }), {
     type: "shuffle",
@@ -367,6 +369,20 @@ function readStack(value: unknown): StackState {
   }
   if (!isRecord(value.tone)) return defaultStack()
   return { enabled: value.enabled, preset: value.preset, tone: withStackTone(defaultStack().tone, value.tone as Partial<StackTone>), steps }
+}
+
+function readGrowl(value: unknown): GrowlState {
+  const fallback = defaultGrowl()
+  if (!isRecord(value) || typeof value.enabled !== "boolean") return fallback
+  if (!Array.isArray(value.steps) || value.steps.length !== STEP_COUNT) return fallback
+  const steps: BassStep[] = []
+  for (const step of value.steps) {
+    const parsed = readBassStep(step)
+    if (!parsed) return fallback
+    steps.push(parsed)
+  }
+  if (!isRecord(value.tone)) return fallback
+  return { enabled: value.enabled, tone: withGrowlTone(fallback.tone, value.tone as Partial<GrowlState["tone"]>), steps }
 }
 
 function readDrone(value: unknown): DroneState {

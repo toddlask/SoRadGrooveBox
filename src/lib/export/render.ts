@@ -1,6 +1,7 @@
 import { applyDroneBed, createDroneBed } from "@/lib/audio/drone-bed"
 import { createStudioGraph, primeMix } from "@/lib/audio/graph"
 import { freshSchedule, releaseSchedule, scheduleStep } from "@/lib/audio/schedule"
+import { createGrowl } from "@/lib/audio/growl-voice"
 import { applyStackTone, createStackNode } from "@/lib/audio/stack-output"
 import { createNoiseBuffer } from "@/lib/audio/voices"
 import { droneLevel } from "@/lib/music/drone"
@@ -27,10 +28,12 @@ export async function renderMix(state: StudioState): Promise<AudioBuffer> {
   const stack = await createStackNode(ctx)
   stack.connect(graph.master)
   applyStackTone(stack, state.stack.tone, 0, false)
+  const growl = createGrowl(ctx, graph.master)
   const drone = createDroneBed(ctx, graph.master, noise)
   applyDroneBed(drone, state.drone, 0, false)
   const memory = freshSchedule()
   memory.stack = stack
+  memory.growl = growl
   let time = 0
   let phase = state.drone.phase
   for (const bar of bars) {

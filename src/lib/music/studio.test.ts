@@ -258,6 +258,7 @@ describe("groove presets", () => {
   it("restores every track, and each preset keeps its own stack and drone", () => {
     const stacks = new Set<string>()
     const drones = new Set<string>()
+    const growls = new Set<string>()
     for (const id of PRESET_IDS) {
       const fresh = PRESETS[id].create()
       assert.deepEqual(coveredTracks(fresh), [...PRESET_TRACKS])
@@ -270,9 +271,11 @@ describe("groove presets", () => {
       for (const track of PRESET_TRACKS) assert.deepEqual(loaded[track], fresh[track])
       stacks.add(`${fresh.stack.preset}:${fresh.stack.tone.sync}:${fresh.stack.steps.filter((step) => step.gate).length}`)
       drones.add(`${fresh.drone.preset}:${fresh.drone.enabled}:${fresh.drone.home.join(".")}`)
+      growls.add(`${fresh.growl.enabled}:${fresh.growl.tone.sync}:${fresh.growl.steps.filter((step) => step.gate).length}`)
     }
     assert.equal(stacks.size, PRESET_IDS.length)
     assert.equal(drones.size, PRESET_IDS.length)
+    assert.equal(growls.size, PRESET_IDS.length)
   })
 })
 

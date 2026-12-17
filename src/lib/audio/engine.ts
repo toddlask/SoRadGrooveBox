@@ -1,4 +1,5 @@
 import { createBass, releaseBass, soundBass } from "@/lib/audio/bass"
+import { createGrowl, releaseGrowl, soundGrowl, type GrowlNodes } from "@/lib/audio/growl-voice"
 import { type Channel, createStudioGraph, distortionCurve, type StudioGraph } from "@/lib/audio/graph"
 import { applyDroneBed, createDroneBed, type DroneBed } from "@/lib/audio/drone-bed"
 import { freshSchedule, scheduleStep, stopSchedule, type ScheduleMemory } from "@/lib/audio/schedule"
@@ -31,6 +32,7 @@ export class GrooveEngine {
   private graph: StudioGraph | null = null
   private stackNode: AudioWorkletNode | null = null
   private droneBed: DroneBed | null = null
+  private growl: GrowlNodes | null = null
   private stackNotes = new Map<number, number>()
   private channels: Partial<Record<MachineId, Channel>> = {}
   private memory: ScheduleMemory = freshSchedule()
@@ -123,6 +125,19 @@ export class GrooveEngine {
     return ctx
   }
 
+  growlDown(midi: number): void {
+    const state = this.hooks.read()
+    if (!this.growl || !this.ctx || (state.growl.enabled && this.playing)) return
+    soundGrowl(this.growl, this.ctx.currentTime, midi, false, false, state.growl.tone, 0)
+    this.requestPaint()
+  }
+
+  growlUp(): void {
+    const state = this.hooks.read()
+    if (!this.growl || !this.ctx || (state.growl.enabled && this.playing)) return
+    releaseGrowl(this.growl, this.ctx.currentTime)
+  }
+
   stackDown(midi: number): void {
     const state = this.hooks.read()
     if (!this.stackNode || !this.ctx || (state.stack.enabled && this.playing)) return
@@ -166,6 +181,9 @@ export class GrooveEngine {
   releaseKeys(): void {
     this.liveOrder = []
     for (const midi of [...this.stackNotes.keys()]) this.stackUp(midi)
+    if (this.growl && this.ctx && !(this.playing && this.hooks.read().growl.enabled)) {
+      releaseGrowl(this.growl, this.ctx.currentTime)
+    }
     if (!this.ctx) return
     const time = this.ctx.currentTime
     for (const voice of Object.values(this.live)) {
@@ -248,6 +266,7 @@ export class GrooveEngine {
     const noise = createNoiseBuffer(ctx)
     const stack = await createStackNode(ctx)
     stack.connect(graph.master)
+    const growl = createGrowl(ctx, graph.master)
     const drone = createDroneBed(ctx, graph.master, noise)
     this.ctx = ctx
     this.master = graph.master
@@ -261,6 +280,8 @@ export class GrooveEngine {
     this.noise = noise
     this.stackNode = stack
     this.memory.stack = stack
+    this.growl = growl
+    this.memory.growl = growl
     this.droneBed = drone
   }
 
