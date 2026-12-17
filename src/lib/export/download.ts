@@ -1,6 +1,6 @@
 import { encodeMidi } from "@/lib/export/midi"
 import { encodeMp3 } from "@/lib/export/mp3"
-import { EXPORT_TRACKS, exportNotes, TRACK_NAMES, type ExportTrack } from "@/lib/export/notes"
+import { EXPORT_TRACKS, exportDroneControls, exportNotes, TRACK_NAMES, type ExportTrack } from "@/lib/export/notes"
 import { renderMix } from "@/lib/export/render"
 import { encodeWav } from "@/lib/export/wav"
 import type { StudioState } from "@/lib/music/types"
@@ -49,6 +49,7 @@ export async function downloadExport(state: StudioState, kind: ExportKind): Prom
     name: TRACK_NAMES[kind],
     bpm: state.bpm,
     notes: exportNotes(state)[kind],
+    controls: kind === "drone" ? exportDroneControls(state) : undefined,
   })
   saveFile(file, `sorad-${kind}.mid`, "audio/midi")
 }

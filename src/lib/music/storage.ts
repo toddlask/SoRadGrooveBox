@@ -1,4 +1,6 @@
+import { defaultDrone, type DronePresetId, type DroneState } from "./drone"
 import { chordMidis, resolveArpMidis, SCALE_INTERVALS } from "./harmony"
+import { defaultStack, withStackTone, type StackState, type StackTone } from "./stack"
 import { cutoffToSlider } from "./timing"
 import {
   createBlank,
@@ -358,11 +360,53 @@ export function parseStudio(value: unknown): StudioState | null {
     spreadOctave: value.spreadOctave,
     direction: value.direction,
     rate: value.rate,
+    stack: readStack(value.stack),
+    drone: readDrone(value.drone),
   }
   return studioReducer(studioReducer(draft, { type: "bpm", bpm: draft.bpm }), {
     type: "shuffle",
     shuffle: draft.shuffle,
   })
+}
+
+function readStack(value: unknown): StackState {
+  if (value === undefined) return defaultStack()
+  if (!isRecord(value) || typeof value.enabled !== "boolean" || typeof value.preset !== "string") {
+    return defaultStack()
+  }
+  if (!Array.isArray(value.steps) || value.steps.length !== STEP_COUNT) return defaultStack()
+  const steps: BassStep[] = []
+  for (const step of value.steps) {
+    const parsed = readBassStep(step)
+    if (!parsed) return defaultStack()
+    steps.push(parsed)
+  }
+  if (!isRecord(value.tone)) return defaultStack()
+  return { enabled: value.enabled, preset: value.preset, tone: withStackTone(defaultStack().tone, value.tone as Partial<StackTone>), steps }
+}
+
+function readDrone(value: unknown): DroneState {
+  if (value === undefined) return defaultDrone()
+  if (!isRecord(value) || typeof value.enabled !== "boolean" || typeof value.drift !== "boolean") return defaultDrone()
+  if (!isFiniteNumber(value.width) || !isFiniteNumber(value.phase) || !isDronePreset(value.preset)) return defaultDrone()
+  if (!isNumberRow(value.levels) || !isNumberRow(value.home)) return defaultDrone()
+  return {
+    enabled: value.enabled,
+    levels: value.levels,
+    home: value.home,
+    width: value.width,
+    drift: value.drift,
+    phase: value.phase,
+    preset: value.preset,
+  }
+}
+
+function isNumberRow(value: unknown): value is number[] {
+  return Array.isArray(value) && value.length === 8 && value.every(isFiniteNumber)
+}
+
+function isDronePreset(value: unknown): value is DronePresetId {
+  return value === "hum" || value === "choir" || value === "space" || value === "aurora"
 }
 
 const LEGACY_DRUMS = ["kick", "snare", "hat", "openHat", "perc"] as const

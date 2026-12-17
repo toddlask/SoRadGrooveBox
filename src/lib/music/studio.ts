@@ -1,4 +1,6 @@
 import { chordMidis, chordToneCount, generateArpSteps, resolveArpMidis, SCALE_INTERVALS } from "./harmony"
+import { defaultDrone, advanceDrone, droneFromPreset, type DronePresetId } from "./drone"
+import { defaultStack, stackPreset, stepStackPreset, withStackTone, type StackTone } from "./stack"
 import { clamp, clampBpm, clampSwing } from "./timing"
 import {
   FILTER_RHYTHMS,
@@ -83,6 +85,17 @@ export type StudioAction =
   | { type: "filter"; patch: Partial<Omit<FilterState, "steps">> }
   | { type: "filter-step"; step: number }
   | { type: "filter-rhythm"; rhythm: FilterRhythm }
+  | { type: "stack-enabled"; enabled: boolean }
+  | { type: "stack-tone"; patch: Partial<StackTone> }
+  | { type: "stack-step"; step: number; patch: Partial<BassStep> }
+  | { type: "stack-preset"; id: string }
+  | { type: "stack-step-preset"; direction: 1 | -1 }
+  | { type: "drone-enabled"; enabled: boolean }
+  | { type: "drone-width"; width: number }
+  | { type: "drone-drift"; drift: boolean }
+  | { type: "drone-preset"; id: DronePresetId }
+  | { type: "drone-band"; index: number; value: number }
+  | { type: "drone-tick" }
   | { type: "replace"; state: StudioState }
 
 const PATTERN_EDIT: ReadonlySet<StudioAction["type"]> = new Set([
@@ -98,6 +111,7 @@ const PATTERN_EDIT: ReadonlySet<StudioAction["type"]> = new Set([
   "paste-warm",
   "paste-punch",
   "write-line",
+  "stack-step",
 ])
 
 export function isPatternEdit(action: StudioAction): boolean {
@@ -789,6 +803,8 @@ function shell(partial: {
     spreadOctave: partial.spreadOctave,
     direction: partial.direction,
     rate: partial.rate,
+    stack: defaultStack(),
+    drone: defaultDrone(),
   }
 }
 
@@ -1443,6 +1459,47 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
     }
     case "filter-rhythm":
       return { ...state, filter: { ...state.filter, steps: rhythmSteps(action.rhythm) } }
+    case "stack-enabled":
+      return { ...state, stack: { ...state.stack, enabled: action.enabled } }
+    case "stack-tone":
+      return { ...state, stack: { ...state.stack, tone: withStackTone(state.stack.tone, action.patch) } }
+    case "stack-step": {
+      if (action.step < 0 || action.step >= STEP_COUNT) return state
+      return {
+        ...state,
+        stack: { ...state.stack, steps: cloneBassSteps(state.stack.steps, action.step, action.patch) },
+      }
+    }
+    case "stack-preset": {
+      const preset = stackPreset(action.id)
+      return { ...state, stack: { ...state.stack, preset: preset.id, tone: { ...preset.tone } } }
+    }
+    case "stack-step-preset": {
+      const preset = stepStackPreset(state.stack.preset, action.direction)
+      return { ...state, stack: { ...state.stack, preset: preset.id, tone: { ...preset.tone } } }
+    }
+    case "drone-enabled":
+      return { ...state, drone: { ...state.drone, enabled: action.enabled } }
+    case "drone-width":
+      return { ...state, drone: { ...state.drone, width: clamp(Math.round(action.width), 0, 100) } }
+    case "drone-drift":
+      return {
+        ...state,
+        drone: action.drift ? { ...state.drone, drift: true } : { ...advanceDrone({ ...state.drone, drift: false }) },
+      }
+    case "drone-preset":
+      return { ...state, drone: droneFromPreset(action.id) }
+    case "drone-band": {
+      if (action.index < 0 || action.index >= state.drone.home.length) return state
+      const value = clamp(Math.round(action.value), 0, 100)
+      const home = state.drone.home.slice()
+      const levels = state.drone.levels.slice()
+      home[action.index] = value
+      levels[action.index] = value
+      return { ...state, drone: { ...state.drone, home, levels } }
+    }
+    case "drone-tick":
+      return { ...state, drone: advanceDrone(state.drone) }
     case "replace":
       return action.state.version === 2 ? action.state : state
     default:

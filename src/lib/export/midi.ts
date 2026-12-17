@@ -8,6 +8,13 @@ export type MidiNote = {
   channel: number
 }
 
+export type MidiControl = {
+  tick: number
+  controller: number
+  value: number
+  channel: number
+}
+
 function writeVarLen(value: number): number[] {
   let buffer = value & 0x7f
   const bytes: number[] = []
@@ -30,11 +37,23 @@ function textBytes(value: string): number[] {
 type Timed = { tick: number; order: number; data: number[] }
 
 /** Format 0 Standard MIDI file, one track, with a tempo and the notes. */
-export function encodeMidi(options: { name: string; bpm: number; notes: readonly MidiNote[] }): Uint8Array {
+export function encodeMidi(options: {
+  name: string
+  bpm: number
+  notes: readonly MidiNote[]
+  controls?: readonly MidiControl[]
+}): Uint8Array {
   const events: Timed[] = [
     { tick: 0, order: 0, data: [0xff, 0x51, 0x03, ...tempoBytes(options.bpm)] },
     { tick: 0, order: 1, data: [0xff, 0x03, ...writeVarLen(options.name.length), ...textBytes(options.name)] },
   ]
+  options.controls?.forEach((control) => {
+    events.push({
+      tick: Math.max(0, Math.round(control.tick)),
+      order: 2,
+      data: [0xb0 | (control.channel & 0x0f), control.controller & 0x7f, Math.max(0, Math.min(127, Math.round(control.value)))],
+    })
+  })
   options.notes.forEach((note, index) => {
     const start = Math.max(0, Math.round(note.tick))
     const end = start + Math.max(1, Math.round(note.duration))

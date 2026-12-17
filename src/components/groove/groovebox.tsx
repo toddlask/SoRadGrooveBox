@@ -5,6 +5,8 @@ import { CommandIcon, FolderOpenIcon, PlayIcon, SaveIcon, SquareIcon } from "luc
 import { toast } from "sonner"
 
 import { BassPanel } from "@/components/groove/bass-panel"
+import { DronePanel } from "@/components/groove/drone-panel"
+import { StackPanel } from "@/components/groove/stack-panel"
 import { CommandMenu } from "@/components/groove/command-menu"
 import { BpmField, LabeledSlider } from "@/components/groove/controls"
 import { KitPanel } from "@/components/groove/kit-panel"
@@ -50,7 +52,7 @@ import {
   type WarmVoice,
 } from "@/lib/music/types"
 
-type PanelId = MachineId | "mix"
+type PanelId = MachineId | "stack" | "drone" | "mix"
 
 type Clip =
   | { kind: "bass"; pattern: BassPattern }
@@ -62,6 +64,8 @@ const PANELS: { id: PanelId; label: string }[] = [
   { id: "bassB", label: "Bass B" },
   { id: "warm", label: "Warm" },
   { id: "punch", label: "Punch" },
+  { id: "stack", label: "Stack" },
+  { id: "drone", label: "Drone" },
   { id: "mix", label: "Mix" },
 ]
 
@@ -98,6 +102,7 @@ export function Groovebox() {
   const undoRef = useRef<StudioState | null>(null)
   const engineRef = useRef<GrooveEngine | null>(null)
   const meterNode = useRef<HTMLDivElement | null>(null)
+  const panelRef = useRef<PanelId>("bassA")
   const liveRef = useRef<LiveControls>({
     togglePlay: () => {},
     noteOn: () => {},
@@ -128,7 +133,9 @@ export function Groovebox() {
     const engine = engineRef.current
     if (!engine) return
     void engine.ensure().then(() => {
-      if (heldRef.current.has(midi)) engine.keyDown(midi)
+      if (!heldRef.current.has(midi)) return
+      if (panelRef.current === "stack") engine.stackDown(midi)
+      else engine.keyDown(midi)
     }).catch(() => {
       heldRef.current.delete(midi)
       setHeld(new Set(heldRef.current))
@@ -140,7 +147,8 @@ export function Groovebox() {
     if (!heldRef.current.has(midi)) return
     heldRef.current.delete(midi)
     setHeld(new Set(heldRef.current))
-    engineRef.current?.keyUp(midi)
+    if (panelRef.current === "stack") engineRef.current?.stackUp(midi)
+    else engineRef.current?.keyUp(midi)
   }, [])
 
   const togglePlay = useCallback(() => {
@@ -186,6 +194,7 @@ export function Groovebox() {
   }, [])
 
   useEffect(() => {
+    panelRef.current = panel
     liveRef.current = { togglePlay, noteOn, noteOff, octave: state.keyboardOctave, paletteOpen }
   })
 
@@ -196,6 +205,12 @@ export function Groovebox() {
   useEffect(() => {
     engineRef.current?.sync()
   }, [state])
+
+  useEffect(() => {
+    if (!state.drone.enabled || !state.drone.drift) return
+    const id = window.setInterval(() => dispatchStudio({ type: "drone-tick" }), 500)
+    return () => window.clearInterval(id)
+  }, [state.drone.enabled, state.drone.drift, dispatchStudio])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -328,7 +343,7 @@ export function Groovebox() {
   }
 
   function clearPattern() {
-    if (panel === "mix") {
+    if (panel !== "bassA" && panel !== "bassB" && panel !== "warm" && panel !== "punch") {
       toast.error("Choose a machine to clear")
       return
     }
@@ -355,7 +370,8 @@ export function Groovebox() {
 
   const focusLine: BassId = panel === "bassB" ? "bassB" : "bassA"
   const playingNow = playbackAt(state, state.mode === "song" ? bar : 0)
-  const editingMachine: MachineId | null = panel === "mix" ? null : panel
+  const editingMachine: MachineId | null =
+    panel === "bassA" || panel === "bassB" || panel === "warm" || panel === "punch" ? panel : null
   const showStep =
     editingMachine === null
       ? -1
@@ -514,7 +530,18 @@ export function Groovebox() {
               value={[panel]}
               onValueChange={(values) => {
                 const next = values[0]
-                if (next === "bassA" || next === "bassB" || next === "warm" || next === "punch" || next === "mix") {
+                if (
+                  next === "bassA" ||
+                  next === "bassB" ||
+                  next === "warm" ||
+                  next === "punch" ||
+                  next === "stack" ||
+                  next === "drone" ||
+                  next === "mix"
+                ) {
+                  heldRef.current.clear()
+                  setHeld(new Set())
+                  engineRef.current?.releaseKeys()
                   setPanel(next)
                 }
               }}
@@ -641,6 +668,8 @@ export function Groovebox() {
             onUndo={undo}
           />
         ) : null}
+        {panel === "stack" ? <StackPanel state={state} currentStep={showStep} onChange={dispatchStudio} /> : null}
+        {panel === "drone" ? <DronePanel state={state} onChange={dispatchStudio} /> : null}
         {panel === "mix" ? (
           <MixPanel
             state={state}

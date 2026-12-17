@@ -1,4 +1,5 @@
-import { MIDI_PPQ, type MidiNote } from "@/lib/export/midi"
+import { MIDI_PPQ, type MidiControl, type MidiNote } from "@/lib/export/midi"
+import { droneLevel } from "@/lib/music/drone"
 import { bassEvent, kitHits, playbackAt } from "@/lib/music/studio"
 import { clampSwing } from "@/lib/music/timing"
 import {
@@ -17,7 +18,7 @@ import {
 const REST: BassStep = { midi: 36, gate: false, accent: false, slide: false }
 const SIXTEENTH = MIDI_PPQ / 4
 
-export const EXPORT_TRACKS = ["bassA", "bassB", "warm", "punch"] as const
+export const EXPORT_TRACKS = ["bassA", "bassB", "warm", "punch", "stack", "drone"] as const
 export type ExportTrack = (typeof EXPORT_TRACKS)[number]
 
 const DRUM_NOTES: Record<WarmVoice | PunchVoice, number> = {
@@ -37,6 +38,8 @@ const DRUM_NOTES: Record<WarmVoice | PunchVoice, number> = {
 }
 
 export const TRACK_NAMES: Record<ExportTrack, string> = {
+  stack: "Stack",
+  drone: "Drone",
   bassA: "Bass A",
   bassB: "Bass B",
   warm: "Warm kit",
@@ -127,6 +130,30 @@ function collectVoices<V extends WarmVoice | PunchVoice>(
   return notes
 }
 
+function collectStack(state: StudioState, bars: readonly number[]): MidiNote[] {
+  if (!state.stack.enabled) return []
+  const notes: MidiNote[] = []
+  let held: Held | null = null
+  let prior: BassStep | null = null
+  bars.forEach((_bar, index) => {
+    for (let step = 0; step < STEP_COUNT; step += 1) {
+      const tick = index * STEP_COUNT * SIXTEENTH + stepTick(step, state.shuffle, false)
+      const current = state.stack.steps[step] ?? REST
+      const event = bassEvent(current, prior)
+      prior = current
+      if (event.kind === "silent") {
+        held = closeHeld(notes, held, tick, 4)
+        continue
+      }
+      if (held !== null && event.glide && held.midi === event.midi) continue
+      held = closeHeld(notes, held, tick, 4)
+      held = { midi: event.midi, tick, velocity: event.accent ? 112 : 84 }
+    }
+  })
+  closeHeld(notes, held, bars.length * STEP_COUNT * SIXTEENTH, 4)
+  return notes
+}
+
 export function exportNotes(state: StudioState): Record<ExportTrack, MidiNote[]> {
   const bars = exportBars(state)
   return {
@@ -134,5 +161,24 @@ export function exportNotes(state: StudioState): Record<ExportTrack, MidiNote[]>
     bassB: collectBass(state, "bassB", bars),
     warm: collectVoices(state, WARM_VOICES, (bar) => playbackAt(state, bar).warm, bars),
     punch: collectVoices(state, PUNCH_VOICES, (bar) => playbackAt(state, bar).punch, bars),
+    stack: collectStack(state, bars),
+    drone: [],
   }
+}
+
+export function exportDroneControls(state: StudioState): MidiControl[] {
+  const steps = state.drone.drift ? exportBars(state).length * STEP_COUNT : 1
+  const controls: MidiControl[] = []
+  for (let step = 0; step < steps; step += 1) {
+    const phase = state.drone.phase + step * 0.08
+    state.drone.home.forEach((home, index) => {
+      controls.push({
+        tick: step * SIXTEENTH,
+        controller: 20 + index,
+        value: Math.round((droneLevel(home, index, phase, state.drone.drift) / 100) * 127),
+        channel: 5,
+      })
+    })
+  }
+  return controls
 }

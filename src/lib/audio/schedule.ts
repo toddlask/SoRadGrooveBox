@@ -1,6 +1,7 @@
 import { createBass, releaseBass, soundBass, stopBass, type BassNodes } from "@/lib/audio/bass"
 import { type StudioGraph } from "@/lib/audio/graph"
 import { chokeGain, triggerVoice } from "@/lib/audio/voices"
+import { setStackVoice, silenceStack, stackFrequency } from "@/lib/audio/stack-output"
 import { bassCutoffHz, bassEvent, kitHits, playbackAt, type PlayingBass, type PlayingKit } from "@/lib/music/studio"
 import { shuffleDelaySeconds, stepDurationSeconds } from "@/lib/music/timing"
 import {
@@ -20,6 +21,8 @@ export type ScheduleMemory = {
   prior: Record<BassId, BassStep | null>
   sequence: Partial<Record<BassId, BassNodes>>
   hats: Record<KitId, GainNode | null>
+  stack: AudioWorkletNode | null
+  stackPrior: BassStep | null
 }
 
 export function freshSchedule(): ScheduleMemory {
@@ -27,6 +30,8 @@ export function freshSchedule(): ScheduleMemory {
     prior: { bassA: null, bassB: null },
     sequence: {},
     hats: { warm: null, punch: null },
+    stack: null,
+    stackPrior: null,
   }
 }
 
@@ -42,9 +47,11 @@ export function stopSchedule(memory: ScheduleMemory, time: number): void {
   }
   chokeGain(memory.hats.warm, time)
   chokeGain(memory.hats.punch, time)
+  silenceStack(memory.stack, time)
   memory.prior = { bassA: null, bassB: null }
   memory.sequence = {}
   memory.hats = { warm: null, punch: null }
+  memory.stackPrior = null
 }
 
 function eventTime(grid: number, state: StudioState, swings: boolean, step: number): number {
@@ -159,4 +166,29 @@ export function scheduleStep(
   scheduleKit(ctx, graph.channels.warm.bus, noise, memory, "warm", WARM_VOICES, play.warm, state, step, grid)
   scheduleKit(ctx, graph.channels.punch.bus, noise, memory, "punch", PUNCH_VOICES, play.punch, state, step, grid)
   scheduleFilter(graph, state, bar, step, grid)
+  scheduleStack(memory, state, step, grid)
+}
+
+function scheduleStack(memory: ScheduleMemory, state: StudioState, step: number, grid: number): void {
+  const node = memory.stack
+  if (!node) return
+  const current = state.stack.steps[step] ?? REST
+  if (!state.stack.enabled) {
+    silenceStack(node, grid)
+    memory.stackPrior = null
+    return
+  }
+  const event = bassEvent(current, memory.stackPrior)
+  memory.stackPrior = current
+  const glide = event.kind === "note" && event.glide ? Math.min(0.09, stepDurationSeconds(state.bpm) * 0.55) : 0
+  node.parameters.get("accent")?.setValueAtTime(event.kind === "note" && event.accent ? 1 : 0, grid)
+  const voices = state.stack.tone.voices
+  for (let voice = 0; voice < 8; voice += 1) {
+    if (event.kind === "silent" || voice >= voices) {
+      setStackVoice(node, voice, 110, false, grid, 0)
+      continue
+    }
+    const frequency = stackFrequency(event.midi, voice, voices, state.stack.tone.drift)
+    setStackVoice(node, voice, frequency, true, grid, glide)
+  }
 }

@@ -1,3 +1,6 @@
+import type { DroneState } from "@/lib/music/drone"
+import type { StackState } from "@/lib/music/stack"
+
 export const STEP_COUNT = 16
 export const SONG_LENGTH = 16
 
@@ -264,6 +267,8 @@ export type StudioState = {
   spreadOctave: boolean
   direction: ArpDirection
   rate: ArpRate
+  stack: StackState
+  drone: DroneState
 }
 
 export type BassEvent =

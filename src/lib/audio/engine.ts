@@ -1,6 +1,8 @@
 import { createBass, releaseBass, soundBass } from "@/lib/audio/bass"
 import { type Channel, createStudioGraph, distortionCurve, type StudioGraph } from "@/lib/audio/graph"
+import { applyDroneBed, createDroneBed, type DroneBed } from "@/lib/audio/drone-bed"
 import { freshSchedule, scheduleStep, stopSchedule, type ScheduleMemory } from "@/lib/audio/schedule"
+import { applyStackTone, createStackNode, setStackVoice, stackFrequency } from "@/lib/audio/stack-output"
 import { createNoiseBuffer } from "@/lib/audio/voices"
 import { bassCutoffHz, effectiveBassTone, nextSongBar } from "@/lib/music/studio"
 import { stepDurationSeconds } from "@/lib/music/timing"
@@ -27,6 +29,9 @@ export class GrooveEngine {
   private feedback: GainNode | null = null
   private noise: AudioBuffer | null = null
   private graph: StudioGraph | null = null
+  private stackNode: AudioWorkletNode | null = null
+  private droneBed: DroneBed | null = null
+  private stackNotes = new Map<number, number>()
   private channels: Partial<Record<MachineId, Channel>> = {}
   private memory: ScheduleMemory = freshSchedule()
   private live: Partial<Record<BassId, ReturnType<typeof createBass>>> = {}
@@ -108,7 +113,7 @@ export class GrooveEngine {
   }
 
   async ensure(): Promise<AudioContext> {
-    if (!this.ctx || this.ctx.state === "closed") this.createContext()
+    if (!this.ctx || this.ctx.state === "closed") await this.createContext()
     const ctx = this.ctx
     if (!ctx) throw new Error("Audio context unavailable")
     if (ctx.state !== "running") await ctx.resume()
@@ -116,6 +121,28 @@ export class GrooveEngine {
     if (ctx.state !== "running") throw new Error("Audio context did not start")
     this.sync()
     return ctx
+  }
+
+  stackDown(midi: number): void {
+    const state = this.hooks.read()
+    if (!this.stackNode || !this.ctx || (state.stack.enabled && this.playing)) return
+    const used = new Set(this.stackNotes.values())
+    let voice = 0
+    for (let index = 0; index < state.stack.tone.voices; index += 1) {
+      if (!used.has(index)) {
+        voice = index
+        break
+      }
+    }
+    this.stackNotes.set(midi, voice)
+    setStackVoice(this.stackNode, voice, stackFrequency(midi, 0, 1, 0), true, this.ctx.currentTime, 0)
+  }
+
+  stackUp(midi: number): void {
+    const voice = this.stackNotes.get(midi)
+    this.stackNotes.delete(midi)
+    if (voice === undefined || !this.stackNode || !this.ctx) return
+    setStackVoice(this.stackNode, voice, 110, false, this.ctx.currentTime, 0)
   }
 
   keyDown(midi: number): void {
@@ -138,6 +165,7 @@ export class GrooveEngine {
 
   releaseKeys(): void {
     this.liveOrder = []
+    for (const midi of [...this.stackNotes.keys()]) this.stackUp(midi)
     if (!this.ctx) return
     const time = this.ctx.currentTime
     for (const voice of Object.values(this.live)) {
@@ -185,6 +213,9 @@ export class GrooveEngine {
     }
     const toneStamp = `${state.filter.target}|${state.filter.mode}|${state.filter.frequency}`
     this.filterStamp = toneStamp
+    if (this.stackNode) applyStackTone(this.stackNode, state.stack.tone, now, true)
+    if (this.droneBed) applyDroneBed(this.droneBed, state.drone, now, true)
+    if (state.drone.enabled) this.requestPaint()
   }
 
   private routeFilter(channel: Channel, id: MachineId, state: StudioState, now: number): void {
@@ -207,13 +238,17 @@ export class GrooveEngine {
     }
   }
 
-  private createContext(): void {
+  private async createContext(): Promise<void> {
     const ctx = new AudioContext()
     const graph = createStudioGraph(ctx)
     const analyser = ctx.createAnalyser()
     analyser.fftSize = 256
     graph.makeup.connect(ctx.destination)
     graph.makeup.connect(analyser)
+    const noise = createNoiseBuffer(ctx)
+    const stack = await createStackNode(ctx)
+    stack.connect(graph.master)
+    const drone = createDroneBed(ctx, graph.master, noise)
     this.ctx = ctx
     this.master = graph.master
     this.makeup = graph.makeup
@@ -223,7 +258,10 @@ export class GrooveEngine {
     this.feedback = graph.feedback
     this.graph = graph
     this.channels = graph.channels
-    this.noise = createNoiseBuffer(ctx)
+    this.noise = noise
+    this.stackNode = stack
+    this.memory.stack = stack
+    this.droneBed = drone
   }
 
   private pump = (): void => {
@@ -302,7 +340,7 @@ export class GrooveEngine {
       this.meter.style.transform = `scaleX(${Math.min(1, peak * 2.4)})`
       this.meter.dataset.level = peak.toFixed(3)
     }
-    if (this.playing || this.liveOrder.length > 0) this.requestPaint()
+    if (this.playing || this.liveOrder.length > 0 || this.hooks.read().drone.enabled) this.requestPaint()
   }
 }
 
