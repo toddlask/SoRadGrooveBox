@@ -61,26 +61,104 @@ function Slider({
   min,
   max,
   onChange,
+  className = "",
 }: {
   label: string
   value: number
   min: number
   max: number
   onChange: (value: number) => void
+  className?: string
 }) {
+  const fill = ((value - min) / (max - min)) * 100
   return (
-    <label className="slider">
-      <span>{label}</span>
+    <label className={`slider ${className}`.trim()}>
+      <span className="slider-meta">
+        <span>{label}</span>
+        <span>{value}</span>
+      </span>
       <input
         type="range"
         min={min}
         max={max}
         value={value}
         aria-label={label}
+        style={{ ["--fill" as string]: `${fill}%` }}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-      <b>{value}</b>
     </label>
+  )
+}
+
+function VerticalFader({
+  label,
+  value,
+  height,
+  onChange,
+}: {
+  label: string
+  value: number
+  height: number
+  onChange: (value: number) => void
+}) {
+  const trackRef = useRef<HTMLDivElement>(null)
+
+  const setFromClientY = (clientY: number) => {
+    const rect = trackRef.current?.getBoundingClientRect()
+    if (!rect || rect.height === 0) return
+    const ratio = 1 - (clientY - rect.top) / rect.height
+    onChange(clamp(Math.round(ratio * 100), 0, 100))
+  }
+
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      if (!trackRef.current?.dataset.drag) return
+      const rect = trackRef.current.getBoundingClientRect()
+      if (rect.height === 0) return
+      const ratio = 1 - (event.clientY - rect.top) / rect.height
+      onChange(clamp(Math.round(ratio * 100), 0, 100))
+    }
+    const up = () => {
+      if (trackRef.current) delete trackRef.current.dataset.drag
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+    return () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+    }
+  }, [onChange])
+
+  return (
+    <div
+      ref={trackRef}
+      className="vfader"
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+      style={{ height }}
+      onPointerDown={(event) => {
+        event.preventDefault()
+        if (trackRef.current) trackRef.current.dataset.drag = "true"
+        setFromClientY(event.clientY)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowUp" || event.key === "ArrowRight") {
+          event.preventDefault()
+          onChange(clamp(value + 1, 0, 100))
+        }
+        if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
+          event.preventDefault()
+          onChange(clamp(value - 1, 0, 100))
+        }
+      }}
+    >
+      <i className="vfader-fill" style={{ height: `${value}%` }} />
+      <i className="vfader-thumb" style={{ bottom: `calc(${value}% - 7px)` }} />
+    </div>
   )
 }
 
@@ -194,7 +272,7 @@ export function Groovebox() {
         <div className="topbar-inner">
           <strong className="brand">SoRad Groovebox</strong>
           <select
-            className="select"
+            className="select select-global"
             aria-label="Global preset"
             value={state.preset}
             onChange={(event) => patch({ preset: event.target.value })}
@@ -257,7 +335,7 @@ export function Groovebox() {
           <div className="menu" ref={menuRef}>
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn menu-btn"
               aria-label="Menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
@@ -343,6 +421,7 @@ function TrackChrome({
   solo,
   volume,
   meter,
+  faderHeight,
   onPreset,
   onPattern,
   onDice,
@@ -361,6 +440,7 @@ function TrackChrome({
   solo: boolean
   volume: number
   meter: number
+  faderHeight: number
   onPreset: (preset: string) => void
   onPattern: (pattern: PatternId) => void
   onDice: () => void
@@ -371,56 +451,54 @@ function TrackChrome({
   children: ReactNode
 }) {
   return (
-    <section className="card">
+    <section className={title === "Drums" ? "card card-drums" : "card"}>
       <div className="card-main">
         <h2>{title}</h2>
         <div className="control-row">
-          <select className="select" aria-label={`${title} preset`} value={preset} onChange={(event) => onPreset(event.target.value)}>
-            {presets.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <span className="row-label">Pattern</span>
-          <div className="pattern-btns">
-            {PATTERNS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className="sq"
-                aria-pressed={pattern === id}
-                data-on={pattern === id ? "true" : "false"}
-                onClick={() => onPattern(id)}
-              >
-                {id}
-              </button>
-            ))}
+          <div className="control-left">
+            <select className="select select-track" aria-label={`${title} preset`} value={preset} onChange={(event) => onPreset(event.target.value)}>
+              {presets.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <span className="row-label">Pattern</span>
+            <div className="pattern-btns">
+              {PATTERNS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="sq"
+                  aria-pressed={pattern === id}
+                  data-on={pattern === id ? "true" : "false"}
+                  onClick={() => onPattern(id)}
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
           </div>
           <button type="button" className="sq dice" aria-label={`${title} randomize`} onClick={onDice}>
             <DiceIcon />
           </button>
-          <Slider label="Swing" value={swing} min={0} max={100} onChange={onSwing} />
-          <button type="button" className="pill" aria-pressed={mute} data-on={mute ? "true" : "false"} onClick={onMute}>
-            Mute
-          </button>
-          <button type="button" className="pill" aria-pressed={solo} data-on={solo ? "true" : "false"} onClick={onSolo}>
-            Solo
-          </button>
+          <div className="control-right">
+            <Slider className="swing" label="Swing" value={swing} min={0} max={100} onChange={onSwing} />
+            <button type="button" className="pill mute" aria-pressed={mute} data-on={mute ? "true" : "false"} onClick={onMute}>
+              Mute
+            </button>
+            <button type="button" className="pill mute" aria-pressed={solo} data-on={solo ? "true" : "false"} onClick={onSolo}>
+              Solo
+            </button>
+          </div>
         </div>
         {children}
       </div>
       <aside className="strip">
-        <span>Volume</span>
-        <input
-          className="vslide"
-          type="range"
-          min={0}
-          max={100}
-          value={volume}
-          aria-label={`${title} volume`}
-          onChange={(event) => onVolume(Number(event.target.value))}
-        />
+        <span className="strip-label">Volume</span>
+        <div className="strip-mid">
+          <VerticalFader label={`${title} volume`} value={volume} height={faderHeight} onChange={onVolume} />
+          <Meter count={16} lit={meter} />
+        </div>
         <b>{volume}</b>
-        <Meter count={16} lit={meter} />
       </aside>
     </section>
   )
@@ -466,6 +544,7 @@ function DrumCard({
       solo={track.solo}
       volume={track.volume}
       meter={playing && !track.mute ? Math.round(track.volume / 8) : 0}
+      faderHeight={180}
       onPreset={(preset) => onChange((current) => ({ ...current, preset }))}
       onPattern={(pattern) => onChange((current) => ({ ...current, pattern }))}
       onDice={() =>
@@ -581,6 +660,7 @@ function SynthCard({
       solo={track.solo}
       volume={track.volume}
       meter={playing && !track.mute ? Math.round(track.volume / 8) : 0}
+      faderHeight={210}
       onPreset={(preset) => onChange((current) => ({ ...current, preset }))}
       onPattern={(patternId) => onChange((current) => ({ ...current, pattern: patternId }))}
       onDice={() =>
@@ -672,6 +752,7 @@ function SynthCard({
                   type="button"
                   className="tie"
                   aria-label={`${title} tie ${i + 1}`}
+                  data-tie="true"
                   aria-pressed={pattern.ties[i]}
                   data-on={pattern.ties[i] ? "true" : "false"}
                   onClick={() =>
