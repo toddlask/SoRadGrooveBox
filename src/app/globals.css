@@ -59,7 +59,7 @@ button, select, input { font: inherit; color: inherit; }
 }
 
 .brand {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: #f8f8fa;
@@ -322,7 +322,7 @@ button, select, input { font: inherit; color: inherit; }
   border-width: 2px;
   border-color: #e4e4e8;
 }
-.pill.mute { width: 72px; padding: 0; }
+.pill.mute, .choice-row .pill { width: 72px; padding: 0; }
 .control-right { gap: 10px; }
 .control-right .swing { width: 250px; margin-right: 14px; }
 
@@ -535,8 +535,8 @@ input[type="range"]::-webkit-slider-thumb {
   .header-brand { margin-right: 56px; flex-shrink: 0; }
   .master,
   .master .slider,
-  .master .meter-h { width: 188px; }
-  .master { flex-basis: 188px; }
+  .master .meter-h { width: 172px; }
+  .master { flex-basis: 172px; }
 }
 
 @media (max-width: 767px) {
@@ -551,7 +551,7 @@ input[type="range"]::-webkit-slider-thumb {
   .header-controls .transport,
   .header-controls .bpm,
   .header-controls .master { width: 100%; }
-  .brand { font-size: 16px; }
+  .brand { font-size: 18px; }
   .select-global, .master, .master .slider, .meter-h { width: 100%; }
   .master { flex-basis: auto; }
   .icon-btn { width: 64px; height: 40px; }
