@@ -126,7 +126,7 @@ export function createStudio(): StudioState {
     loop: true,
     playing: false,
     bpm: 130,
-    volume: 80,
+    volume: 70,
     playhead: 0,
     drums: { ...shell("Classic Kit"), kit: "Kick", patterns: patterns(drumPattern) },
     bass: {
