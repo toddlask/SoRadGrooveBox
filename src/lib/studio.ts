@@ -116,7 +116,7 @@ function shell(preset: string): TrackShell {
     swing: 0,
     mute: false,
     solo: false,
-    volume: 80,
+    volume: 70,
   }
 }
 
