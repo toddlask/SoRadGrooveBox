@@ -45,9 +45,17 @@ function DiceIcon() {
   )
 }
 
-function Meter({ count, lit }: { count: number; lit: number }) {
+function Meter({
+  count,
+  lit,
+  horizontal = false,
+}: {
+  count: number
+  lit: number
+  horizontal?: boolean
+}) {
   return (
-    <div className={count === 24 ? "meter meter-h" : "meter meter-v"} aria-hidden="true">
+    <div className={horizontal || count === 24 ? "meter meter-h" : "meter meter-v"} aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
         <i key={i} data-on={i < lit ? "true" : "false"} />
       ))}
@@ -499,6 +507,10 @@ function TrackChrome({
           <Meter count={16} lit={meter} />
         </div>
         <b>{volume}</b>
+        <div className="strip-phone">
+          <Slider label="Volume" value={volume} min={0} max={100} onChange={onVolume} />
+          <Meter count={16} lit={meter} horizontal />
+        </div>
       </aside>
     </section>
   )
@@ -753,6 +765,7 @@ function SynthCard({
                   className="tie"
                   aria-label={`${title} tie ${i + 1}`}
                   data-tie="true"
+                  data-bridge={i === 7 ? "true" : "false"}
                   aria-pressed={pattern.ties[i]}
                   data-on={pattern.ties[i] ? "true" : "false"}
                   onClick={() =>

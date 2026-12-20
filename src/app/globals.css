@@ -377,9 +377,70 @@ input[type="range"]::-webkit-slider-thumb {
 
 .meter-v { height: 210px; }
 .card-drums .meter-v { height: 180px; }
+.strip-phone { display: none; }
 
-@media (max-width: 1100px) {
-  .topbar-inner { flex-wrap: wrap; justify-content: flex-start; }
-  .control-row { flex-wrap: wrap; }
-  .slider-grid { grid-template-columns: 1fr; }
+@media (max-width: 1279px) {
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand preset menu"
+      "transport bpm master";
+    align-items: center;
+    gap: 10px 12px;
+  }
+  .brand { grid-area: brand; }
+  .select-global { grid-area: preset; width: min(190px, 100%); justify-self: start; }
+  .menu { grid-area: menu; justify-self: end; }
+  .transport { grid-area: transport; }
+  .bpm { grid-area: bpm; justify-self: start; }
+  .master { grid-area: master; justify-self: end; }
+
+  .control-row { flex-wrap: wrap; justify-content: flex-start; }
+  .control-left, .control-right { flex-wrap: wrap; gap: 12px; }
+  .control-right .swing { width: min(250px, 100%); margin-right: 0; }
+
+  .seq-top, .seq-pads, .seq-nums, .seq-ties {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .seq-ties, .seq-nums, .seq-pads, .seq-top { row-gap: 14px; }
+  .tie[data-bridge="true"] {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .topbar-inner {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "brand menu"
+      "preset preset"
+      "transport transport"
+      "bpm bpm"
+      "master master";
+  }
+  .select-global, .master, .master .slider, .meter-h { width: 100%; }
+  .master { flex-basis: auto; }
+  .icon-btn { width: 64px; height: 40px; }
+  .menu-btn { width: 44px; height: 40px; }
+  .bpm, .select-global, .pill, .sq { min-height: 40px; }
+  .sq { width: 40px; height: 40px; }
+
+  .card { grid-template-columns: 1fr; }
+  .card-main { padding: 14px 14px 8px; }
+  .slider-grid { grid-template-columns: 1fr; gap: 16px; }
+  .strip {
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid #27272a;
+    padding: 12px 14px 14px;
+    align-items: stretch;
+  }
+  .strip-label, .strip-mid, .strip > b { display: none; }
+  .strip-phone { display: grid; gap: 8px; }
+  .strip-phone .meter-h { width: 100%; }
+  .note { height: 32px; }
+  .pad { height: 44px; }
 }
