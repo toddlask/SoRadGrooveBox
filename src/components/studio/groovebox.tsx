@@ -390,6 +390,32 @@ export function Groovebox() {
           ),
         )}
       </main>
+
+      <footer className="site-footer">
+        <div className="site-footer-card">
+          <div className="site-footer-brand">
+            <img
+              src="/sonic-radiation-logo.webp"
+              alt="Sonic Radiation"
+              className="site-footer-logo"
+              width={64}
+              height={64}
+            />
+            <div>
+              <strong>SoRad Groovebox</strong>
+              <p>Built using A.I. by Sonic Radiation, Grok Bot and Grok Build 2026</p>
+            </div>
+          </div>
+          <a
+            className="site-footer-link"
+            href="https://www.sonicradiation.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            sonicradiation.com
+          </a>
+        </div>
+      </footer>
     </div>
   )
 }
