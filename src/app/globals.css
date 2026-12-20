@@ -533,6 +533,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 @media (min-width: 1280px) {
   .header-rule { display: block; }
+  .header-brand { margin-right: 8px; }
 }
 
 @media (max-width: 767px) {
