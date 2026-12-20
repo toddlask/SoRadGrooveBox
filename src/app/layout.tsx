@@ -1,29 +1,32 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
-
-import { Providers } from "@/components/providers"
-import { cn } from "@/lib/utils"
+import { Barlow_Condensed, Russo_One } from "next/font/google"
 
 import "./globals.css"
 
-const sans = Geist({ subsets: ["latin"], variable: "--font-sans" })
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
+const brand = Russo_One({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brand",
+  fallback: ["Arial Black", "Impact", "sans-serif"],
+})
+
+const silk = Barlow_Condensed({
+  weight: ["500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-silk",
+  fallback: ["Arial Narrow", "Helvetica Neue", "sans-serif"],
+})
 
 export const metadata: Metadata = {
   title: "SoRad Groovebox",
-  description: "Two bass lines, two drum kits, a mixer, and song arrangement for Sonic Radiation.",
+  description:
+    "Interactive 4-rack SoRad Groovebox hardware UI with Dark and Silver finishes.",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={cn("dark h-full font-sans", sans.variable, mono.variable)}
-      style={{ colorScheme: "dark" }}
-    >
-      <body className="min-h-full antialiased">
-        <Providers>{children}</Providers>
-      </body>
+    <html lang="en" className={`${brand.variable} ${silk.variable}`}>
+      <body>{children}</body>
     </html>
   )
 }

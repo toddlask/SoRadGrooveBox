@@ -1,4 +1,4 @@
-import { Groovebox } from "@/components/groove/groovebox"
+import { Groovebox } from "@/components/rack/groovebox"
 
 export default function Home() {
   return <Groovebox />
