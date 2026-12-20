@@ -306,6 +306,7 @@ export function Groovebox() {
               ))}
             </select>
           </div>
+          <span className="header-rule" aria-hidden="true" />
           <div className="header-controls">
             <div className="transport">
               <button
@@ -337,6 +338,7 @@ export function Groovebox() {
                 <Square size={14} />
               </button>
             </div>
+            <span className="header-rule" aria-hidden="true" />
             <div className="bpm">
               <button type="button" aria-label="Decrease BPM" onClick={() => patch({ bpm: clamp(state.bpm - 1, 60, 200) })}>
                 &lt;
@@ -354,12 +356,16 @@ export function Groovebox() {
                 &gt;
               </button>
             </div>
+            <span className="header-rule" aria-hidden="true" />
             <div className="master">
               <Slider label="Volume" value={state.volume} min={0} max={100} onChange={(volume) => patch({ volume })} />
               <Meter count={24} lit={masterLit} />
             </div>
           </div>
-          <strong className="brand">SoRad Groovebox</strong>
+          <div className="header-brand">
+            <span className="header-rule" aria-hidden="true" />
+            <strong className="brand">SoRad Groovebox</strong>
+          </div>
         </div>
       </header>
 

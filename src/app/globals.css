@@ -19,7 +19,7 @@ button, select, input { font: inherit; color: inherit; }
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 50;
   border-bottom: 1px solid #24242b;
   background: #050507;
 }
@@ -41,14 +41,23 @@ button, select, input { font: inherit; color: inherit; }
   padding-bottom: 12px;
 }
 
-.header-lead, .header-controls {
+.header-lead, .header-controls, .header-brand {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
+.header-brand { margin-left: auto; }
+
+.header-rule {
+  display: none;
+  width: 1px;
+  height: 24px;
+  flex: 0 0 1px;
+  background: #27272a;
+}
+
 .brand {
-  margin-left: auto;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -148,7 +157,7 @@ button, select, input { font: inherit; color: inherit; }
   position: absolute;
   left: 0;
   top: calc(100% + 6px);
-  z-index: 40;
+  z-index: 60;
   min-width: 180px;
   padding: 6px;
   border: 1px solid #26262e;
@@ -177,7 +186,7 @@ button, select, input { font: inherit; color: inherit; }
   position: fixed;
   left: 50%;
   bottom: 24px;
-  z-index: 60;
+  z-index: 70;
   transform: translateX(-50%);
   max-width: min(420px, calc(100% - 32px));
   padding: 10px 14px;
@@ -504,7 +513,7 @@ input[type="range"]::-webkit-slider-thumb {
     width: 100%;
   }
   .select-global { width: min(190px, 100%); }
-  .brand { grid-area: brand; margin-left: 0; justify-self: end; }
+  .header-brand { grid-area: brand; margin-left: 0; justify-self: end; }
 
   .control-row { flex-wrap: wrap; justify-content: flex-start; }
   .control-left, .control-right { flex-wrap: wrap; gap: 12px; }
@@ -519,6 +528,10 @@ input[type="range"]::-webkit-slider-thumb {
     right: 0;
     transform: none;
   }
+}
+
+@media (min-width: 1280px) {
+  .header-rule { display: block; }
 }
 
 @media (max-width: 767px) {
