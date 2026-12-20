@@ -2,6 +2,8 @@
 
 import {
   useCallback,
+  useEffect,
+  useId,
   useRef,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -24,6 +26,31 @@ const SEGMENTS: Record<string, string> = {
   "9": "abcdfg",
 }
 
+const SEG_PATH: Record<string, string> = {
+  a: "M2.2 1.2 H9.8 L8.8 2.6 H3.2 Z",
+  b: "M9.6 2.8 L10.6 3.8 V9.1 L9.6 10.1 L8.6 9.1 V3.8 Z",
+  c: "M9.6 10.7 L10.6 11.7 V17.1 L9.6 18.1 L8.6 17.1 V11.7 Z",
+  d: "M2.2 18.8 H9.8 L8.8 17.4 H3.2 Z",
+  e: "M1.4 10.7 L2.4 11.7 V17.1 L1.4 18.1 L0.4 17.1 V11.7 Z",
+  f: "M1.4 2.8 L2.4 3.8 V9.1 L1.4 10.1 L0.4 9.1 V3.8 Z",
+  g: "M2.4 9.4 H9.6 L8.8 10.4 H3.2 Z",
+}
+
+function Digit({ ch }: { ch: string }) {
+  const on = SEGMENTS[ch] ?? ""
+  return (
+    <svg className="digit" viewBox="0 0 11 20" aria-hidden="true">
+      {"abcdefg".split("").map((seg) => (
+        <path
+          key={seg}
+          d={SEG_PATH[seg]}
+          className={on.includes(seg) ? "seg on" : "seg"}
+        />
+      ))}
+    </svg>
+  )
+}
+
 export function SevenSeg({
   value,
   digits,
@@ -39,14 +66,7 @@ export function SevenSeg({
   return (
     <div className="seven" role="status" aria-label={`${label} ${text}`}>
       {text.split("").map((ch, i) => (
-        <span key={`${label}-${i}`} className="digit">
-          {"abcdefg".split("").map((seg) => (
-            <i
-              key={seg}
-              className={`seg seg-${seg}${SEGMENTS[ch]?.includes(seg) ? " on" : ""}`}
-            />
-          ))}
-        </span>
+        <Digit key={`${label}-${i}`} ch={ch} />
       ))}
     </div>
   )
@@ -120,28 +140,41 @@ function useDragValue(
   axis: "x" | "y",
   span: number,
 ) {
-  const start = useRef({ pos: 0, value: 0 })
+  const start = useRef({ pos: 0, value: 0, active: false })
+  const onChangeRef = useRef(onChange)
+
+  useEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
+
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      if (!start.current.active) return
+      const pos = axis === "y" ? event.clientY : event.clientX
+      const delta = axis === "y" ? start.current.pos - pos : pos - start.current.pos
+      onChangeRef.current(clamp(start.current.value + delta / span, 0, 1))
+    }
+    const up = () => {
+      start.current.active = false
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+    return () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+    }
+  }, [axis, span])
 
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       event.preventDefault()
-      event.currentTarget.setPointerCapture(event.pointerId)
       start.current = {
         pos: axis === "y" ? event.clientY : event.clientX,
         value,
+        active: true,
       }
     },
     [axis, value],
-  )
-
-  const onPointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
-      if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
-      const pos = axis === "y" ? event.clientY : event.clientX
-      const delta = axis === "y" ? start.current.pos - pos : pos - start.current.pos
-      onChange(clamp(start.current.value + delta / span, 0, 1))
-    },
-    [axis, onChange, span],
   )
 
   const onWheel = useCallback(
@@ -153,7 +186,7 @@ function useDragValue(
     [axis, onChange, value],
   )
 
-  return { onPointerDown, onPointerMove, onWheel }
+  return { onPointerDown, onWheel }
 }
 
 export function Knob({
@@ -169,6 +202,7 @@ export function Knob({
 }) {
   const drag = useDragValue(value, onChange, "y", 110)
   const angle = -135 + value * 270
+  const gid = useId().replace(/:/g, "")
   return (
     <label className={`knob knob-${size}`}>
       <span className="silk">{label}</span>
@@ -180,7 +214,6 @@ export function Knob({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(value * 100)}
-        style={{ "--angle": `${angle}deg` } as CSSProperties}
         onKeyDown={(event) => {
           if (event.key === "ArrowUp" || event.key === "ArrowRight") {
             event.preventDefault()
@@ -192,7 +225,24 @@ export function Knob({
           }
         }}
         {...drag}
-      />
+      >
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <radialGradient id={`${gid}-cap`} cx="32%" cy="28%" r="70%">
+              <stop offset="0%" stopColor="#f7f8fa" />
+              <stop offset="42%" stopColor="#c5c9d0" />
+              <stop offset="78%" stopColor="#8b9098" />
+              <stop offset="100%" stopColor="#5c6168" />
+            </radialGradient>
+          </defs>
+          <circle cx="20" cy="20" r="18.5" fill="#2a2d33" />
+          <circle cx="20" cy="20" r="16.5" fill={`url(#${gid}-cap)`} />
+          <circle cx="20" cy="20" r="16.5" fill="none" stroke="#eef0f3" strokeWidth="0.6" opacity="0.55" />
+          <g transform={`rotate(${angle} 20 20)`}>
+            <rect x="18.7" y="5.2" width="2.6" height="9.2" rx="1.1" fill="#1a1c20" />
+          </g>
+        </svg>
+      </span>
     </label>
   )
 }
@@ -246,8 +296,12 @@ export function SlideSwitch({
         data-wave={value}
         onClick={() => onChange(value === "saw" ? "square" : "saw")}
       >
-        <span className="wave-icon saw" />
-        <span className="wave-icon square" />
+        <svg className="wave-icon" viewBox="0 0 16 10" aria-hidden="true">
+          <path d="M1 8 L5 2 L5 8 L9 2 L9 8 L15 2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+        <svg className="wave-icon" viewBox="0 0 16 10" aria-hidden="true">
+          <path d="M1 8 V2 H7 V8 H9 V2 H15 V8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
         <i className="wave-thumb" />
       </button>
     </div>

@@ -4,7 +4,6 @@ import {
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
   type Dispatch,
   type SetStateAction,
 } from "react"
@@ -37,8 +36,8 @@ import {
   type Theme,
 } from "@/lib/rack"
 
-const DESIGN_W = 1600
-const DESIGN_H = 1080
+const DESIGN_W = 1152
+const DESIGN_H = 864
 const BASS_LABELS = ["TUNE", "CUTOFF", "RESO", "ENV.MOD", "DECAY", "ACCENT"] as const
 const KEY_BLACK = new Set([1, 3, 6, 8, 10])
 const KIT808_TOP = [
@@ -68,12 +67,8 @@ export function Groovebox() {
 
   useEffect(() => {
     const fit = () => {
-      const pad = 16
-      const next = Math.min(
-        (window.innerWidth - pad) / DESIGN_W,
-        (window.innerHeight - pad) / DESIGN_H,
-      )
-      setScale(Math.max(0.42, Math.min(next, 1.15)))
+      const next = Math.min(window.innerWidth / DESIGN_W, window.innerHeight / DESIGN_H)
+      setScale(Math.max(0.42, next))
     }
     fit()
     window.addEventListener("resize", fit)
@@ -110,7 +105,16 @@ export function Groovebox() {
 
   const playing = state.transport !== "stop"
 
-  const setTheme = (theme: Theme) => setState((s) => ({ ...s, theme }))
+  const setTheme = (theme: Theme) => {
+    if (theme === "silver") {
+      setState((s) => ({
+        ...s,
+        toast: "Silver theme coming next — Dark CSS/SVG preview",
+      }))
+      return
+    }
+    setState((s) => ({ ...s, theme: "dark" }))
+  }
 
   const bump = (key: "tempo" | "bar" | "start" | "length", value: number) =>
     setState((s) => ({ ...s, [key]: value }))
@@ -257,7 +261,7 @@ function Header({
         </HwButton>
         <HwButton
           className="icon"
-          on={state.transport === "stop"}
+          on={false}
           title="Stop"
           onClick={() =>
             setState((s) => ({ ...s, transport: "stop", playhead: 0 }))
@@ -320,13 +324,10 @@ function Header({
       />
       <div className="header-spacer" />
       <div className="theme-stack">
-        <HwButton on={state.theme === "dark"} onClick={() => setTheme("dark")}>
+        <HwButton on onClick={() => setTheme("dark")}>
           DARK
         </HwButton>
-        <HwButton
-          on={state.theme === "silver"}
-          onClick={() => setTheme("silver")}
-        >
+        <HwButton on={false} onClick={() => setTheme("silver")}>
           SILVER
         </HwButton>
       </div>
@@ -702,9 +703,31 @@ function VoiceDial({
         type="button"
         className="dial"
         aria-label="808 voice selector"
-        style={{ "--angle": `${angle}deg` } as CSSProperties}
         onClick={() => onChange((voice + 1) % KIT808_VOICES.length)}
-      />
+      >
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="#2c3036" />
+          <circle cx="32" cy="32" r="26" fill="#c5c9d0" />
+          <circle cx="32" cy="32" r="26" fill="none" stroke="#f4f6f8" strokeWidth="1" opacity="0.5" />
+          {Array.from({ length: 12 }, (_, i) => {
+            const a = ((-150 + (i / 11) * 300) * Math.PI) / 180
+            return (
+              <line
+                key={i}
+                x1={32 + Math.cos(a) * 20}
+                y1={32 + Math.sin(a) * 20}
+                x2={32 + Math.cos(a) * 24}
+                y2={32 + Math.sin(a) * 24}
+                stroke="#3a3e46"
+                strokeWidth="1.2"
+              />
+            )
+          })}
+          <g transform={`rotate(${angle} 32 32)`}>
+            <rect x="30.4" y="8" width="3.2" height="14" rx="1.2" fill="#1a1c20" />
+          </g>
+        </svg>
+      </button>
     </div>
   )
 }

@@ -1,5 +1,5 @@
-import { PixelRack } from "@/components/rack/pixel-rack"
+import { Groovebox } from "@/components/rack/groovebox"
 
 export default function Home() {
-  return <PixelRack />
+  return <Groovebox />
 }
