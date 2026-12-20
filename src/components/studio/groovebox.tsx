@@ -32,6 +32,12 @@ const TRACKS: { id: TrackId; title: string }[] = [
   { id: "synth2", title: "Synth II" },
 ]
 
+type MenuId = "global" | TrackId
+
+type MenuEntry =
+  | { type: "item"; label: string; onSelect: () => void }
+  | { type: "divider" }
+
 function DiceIcon() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -172,8 +178,8 @@ function VerticalFader({
 
 export function Groovebox() {
   const [state, setState] = useState<StudioState>(createStudio)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
     if (!state.playing) return
@@ -192,11 +198,25 @@ export function Groovebox() {
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+      const target = event.target
+      if (!(target instanceof Element) || !target.closest(".menu")) setOpenMenu(null)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null)
     }
     window.addEventListener("mousedown", close)
-    return () => window.removeEventListener("mousedown", close)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("mousedown", close)
+      window.removeEventListener("keydown", onKey)
+    }
   }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const id = window.setTimeout(() => setToast(null), 2400)
+    return () => window.clearTimeout(id)
+  }, [toast])
 
   const patch = (partial: Partial<StudioState>) => setState((current) => ({ ...current, ...partial }))
 
@@ -206,71 +226,60 @@ export function Groovebox() {
   const updateSynth = (id: SynthId, updater: (track: SynthTrack) => SynthTrack) =>
     setState((current) => ({ ...current, [id]: updater(current[id]) }))
 
-  const resetAllPatterns = () => {
-    const fresh = createStudio()
-    setState((current) => ({
-      ...current,
-      drums: { ...current.drums, patterns: fresh.drums.patterns, kit: "Kick", pattern: "A1" },
-      bass: { ...current.bass, patterns: fresh.bass.patterns, pattern: "A1" },
-      synth1: { ...current.synth1, patterns: fresh.synth1.patterns, pattern: "A1" },
-      synth2: { ...current.synth2, patterns: fresh.synth2.patterns, pattern: "A1" },
-    }))
-    setMenuOpen(false)
+  const closeMenu = () => setOpenMenu(null)
+  const toggleMenu = (id: MenuId) => setOpenMenu((current) => (current === id ? null : id))
+  const notifyBackend = (action: string) => {
+    setToast(`${action} is ready for the audio/export backend.`)
+    closeMenu()
   }
 
-  const clearAllSteps = () => {
-    const clearDrum = (track: DrumTrack): DrumTrack => {
-      const patterns = { ...track.patterns }
-      for (const id of PATTERNS) {
-        const voices = { ...patterns[id].voices }
-        for (const piece of KIT_PIECES) {
-          voices[piece] = {
-            ...voices[piece],
-            steps: Array.from({ length: STEPS }, () => false),
-            accents: Array.from({ length: STEPS }, () => false),
-          }
-        }
-        patterns[id] = { voices }
-      }
-      return { ...track, patterns }
-    }
-    const clearSynth = (track: SynthTrack): SynthTrack => {
-      const patterns = { ...track.patterns }
-      for (const id of PATTERNS) {
-        patterns[id] = {
-          steps: Array.from({ length: STEPS }, () => false),
-          notes: Array.from({ length: STEPS }, () => "C"),
-          ties: Array.from({ length: STEPS - 1 }, () => false),
-        }
-      }
-      return { ...track, patterns }
-    }
+  const clearAll = () => {
     setState((current) => ({
       ...current,
-      drums: clearDrum(current.drums),
-      bass: clearSynth(current.bass),
-      synth1: clearSynth(current.synth1),
-      synth2: clearSynth(current.synth2),
+      drums: clearDrumTrack(current.drums),
+      bass: clearSynthTrack(current.bass),
+      synth1: clearSynthTrack(current.synth1),
+      synth2: clearSynthTrack(current.synth2),
     }))
-    setMenuOpen(false)
+    closeMenu()
   }
 
-  const resetAllSliders = () => {
-    setState((current) => ({
-      ...current,
-      volume: 80,
-      drums: {
-        ...current.drums,
-        swing: 0,
-        volume: 80,
-        patterns: mapDrumParams(current.drums),
-      },
-      bass: resetSynthSliders(current.bass),
-      synth1: resetSynthSliders(current.synth1),
-      synth2: resetSynthSliders(current.synth2),
-    }))
-    setMenuOpen(false)
+  const resetDefaults = () => {
+    setState(createStudio())
+    closeMenu()
   }
+
+  const clearTrack = (id: TrackId) => {
+    setState((current) => clearTrackState(current, id))
+    closeMenu()
+  }
+
+  const resetTrack = (id: TrackId) => {
+    setState((current) => resetTrackState(current, id))
+    closeMenu()
+  }
+
+  const globalItems: MenuEntry[] = [
+    { type: "item", label: "Save Project", onSelect: () => notifyBackend("Save Project") },
+    { type: "item", label: "Import Project", onSelect: () => notifyBackend("Import Project") },
+    { type: "divider" },
+    { type: "item", label: "Export WAV", onSelect: () => notifyBackend("Export WAV") },
+    { type: "item", label: "Export MIDI", onSelect: () => notifyBackend("Export MIDI") },
+    { type: "divider" },
+    { type: "item", label: "Clear All", onSelect: clearAll },
+    { type: "item", label: "Reset Defaults", onSelect: resetDefaults },
+  ]
+
+  const trackItems = (id: TrackId): MenuEntry[] => [
+    { type: "item", label: "Save Track", onSelect: () => notifyBackend("Save Track") },
+    { type: "item", label: "Import Track", onSelect: () => notifyBackend("Import Track") },
+    { type: "divider" },
+    { type: "item", label: "Export WAV", onSelect: () => notifyBackend("Export WAV") },
+    { type: "item", label: "Export MIDI", onSelect: () => notifyBackend("Export MIDI") },
+    { type: "divider" },
+    { type: "item", label: "Clear Track", onSelect: () => clearTrack(id) },
+    { type: "item", label: "Reset Track", onSelect: () => resetTrack(id) },
+  ]
 
   const masterLit = state.playing ? Math.round((state.volume / 100) * 18) : 0
 
@@ -278,92 +287,79 @@ export function Groovebox() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <strong className="brand">SoRad Groovebox</strong>
-          <select
-            className="select select-global"
-            aria-label="Global preset"
-            value={state.preset}
-            onChange={(event) => patch({ preset: event.target.value })}
-          >
-            {GLOBAL_PRESETS.map((preset) => (
-              <option key={preset}>{preset}</option>
-            ))}
-          </select>
-          <div className="transport">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Loop"
-              aria-pressed={state.loop}
-              data-on={state.loop ? "true" : "false"}
-              onClick={() => patch({ loop: !state.loop })}
-            >
-              <Repeat size={16} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Play"
-              aria-pressed={state.playing}
-              data-on={state.playing ? "true" : "false"}
-              onClick={() => patch({ playing: true })}
-            >
-              <Play size={16} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Stop"
-              onClick={() => patch({ playing: false, playhead: 0 })}
-            >
-              <Square size={14} />
-            </button>
-          </div>
-          <div className="bpm">
-            <button type="button" aria-label="Decrease BPM" onClick={() => patch({ bpm: clamp(state.bpm - 1, 60, 200) })}>
-              &lt;
-            </button>
-            <input
-              aria-label="BPM"
-              type="number"
-              min={60}
-              max={200}
-              value={state.bpm}
-              onChange={(event) => patch({ bpm: clamp(Number(event.target.value) || 60, 60, 200) })}
+          <div className="header-lead">
+            <StudioMenu
+              id="global"
+              label="Project menu"
+              open={openMenu === "global"}
+              items={globalItems}
+              onToggle={() => toggleMenu("global")}
             />
-            <span>BPM</span>
-            <button type="button" aria-label="Increase BPM" onClick={() => patch({ bpm: clamp(state.bpm + 1, 60, 200) })}>
-              &gt;
-            </button>
-          </div>
-          <div className="master">
-            <Slider label="Volume" value={state.volume} min={0} max={100} onChange={(volume) => patch({ volume })} />
-            <Meter count={24} lit={masterLit} />
-          </div>
-          <div className="menu" ref={menuRef}>
-            <button
-              type="button"
-              className="icon-btn menu-btn"
-              aria-label="Menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
+            <select
+              className="select select-global"
+              aria-label="Global preset"
+              value={state.preset}
+              onChange={(event) => patch({ preset: event.target.value })}
             >
-              <Menu size={16} />
-            </button>
-            {menuOpen ? (
-              <div className="menu-pop" role="menu">
-                <button type="button" role="menuitem" onClick={resetAllPatterns}>
-                  Reset All Patterns
-                </button>
-                <button type="button" role="menuitem" onClick={clearAllSteps}>
-                  Clear All Steps
-                </button>
-                <button type="button" role="menuitem" onClick={resetAllSliders}>
-                  Reset All Sliders
-                </button>
-              </div>
-            ) : null}
+              {GLOBAL_PRESETS.map((preset) => (
+                <option key={preset}>{preset}</option>
+              ))}
+            </select>
           </div>
+          <div className="header-controls">
+            <div className="transport">
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Loop"
+                aria-pressed={state.loop}
+                data-on={state.loop ? "true" : "false"}
+                onClick={() => patch({ loop: !state.loop })}
+              >
+                <Repeat size={16} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Play"
+                aria-pressed={state.playing}
+                data-on={state.playing ? "true" : "false"}
+                onClick={() => patch({ playing: true })}
+              >
+                <Play size={16} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Stop"
+                onClick={() => patch({ playing: false, playhead: 0 })}
+              >
+                <Square size={14} />
+              </button>
+            </div>
+            <div className="bpm">
+              <button type="button" aria-label="Decrease BPM" onClick={() => patch({ bpm: clamp(state.bpm - 1, 60, 200) })}>
+                &lt;
+              </button>
+              <input
+                aria-label="BPM"
+                type="number"
+                min={60}
+                max={200}
+                value={state.bpm}
+                onChange={(event) => patch({ bpm: clamp(Number(event.target.value) || 60, 60, 200) })}
+              />
+              <span>BPM</span>
+              <button type="button" aria-label="Increase BPM" onClick={() => patch({ bpm: clamp(state.bpm + 1, 60, 200) })}>
+                &gt;
+              </button>
+            </div>
+            <div className="master">
+              <Slider label="Volume" value={state.volume} min={0} max={100} onChange={(volume) => patch({ volume })} />
+              <Meter count={24} lit={masterLit} />
+            </div>
+          </div>
+          <strong className="brand">SoRad Groovebox</strong>
         </div>
       </header>
 
@@ -375,6 +371,9 @@ export function Groovebox() {
               track={state.drums}
               playhead={state.playing ? state.playhead : -1}
               playing={state.playing}
+              menuOpen={openMenu === "drums"}
+              menuItems={trackItems("drums")}
+              onMenuToggle={() => toggleMenu("drums")}
               onChange={updateDrums}
             />
           ) : (
@@ -385,6 +384,9 @@ export function Groovebox() {
               track={state[track.id]}
               playhead={state.playing ? state.playhead : -1}
               playing={state.playing}
+              menuOpen={openMenu === track.id}
+              menuItems={trackItems(track.id)}
+              onMenuToggle={() => toggleMenu(track.id)}
               onChange={(updater) => updateSynth(track.id as SynthId, updater)}
             />
           ),
@@ -416,37 +418,123 @@ export function Groovebox() {
           </a>
         </div>
       </footer>
+      {toast ? (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      ) : null}
     </div>
   )
 }
 
-function mapDrumParams(track: DrumTrack): DrumTrack["patterns"] {
+function clearDrumTrack(track: DrumTrack): DrumTrack {
   const patterns = { ...track.patterns }
   for (const id of PATTERNS) {
     const voices = { ...patterns[id].voices }
     for (const piece of KIT_PIECES) {
-      voices[piece] = { ...voices[piece], level: 80, tune: 0, decay: 50 }
+      voices[piece] = {
+        ...voices[piece],
+        steps: Array.from({ length: STEPS }, () => false),
+        accents: Array.from({ length: STEPS }, () => false),
+      }
     }
     patterns[id] = { voices }
   }
-  return patterns
+  return { ...track, patterns }
 }
 
-function resetSynthSliders(track: SynthTrack): SynthTrack {
-  return {
-    ...track,
-    swing: 0,
-    volume: 80,
-    tune: 0,
-    cutoff: 28,
-    resonance: 0,
-    envMod: 28,
-    decay: 10,
+function clearSynthTrack(track: SynthTrack): SynthTrack {
+  const patterns = { ...track.patterns }
+  for (const id of PATTERNS) {
+    patterns[id] = {
+      steps: Array.from({ length: STEPS }, () => false),
+      notes: Array.from({ length: STEPS }, () => "C"),
+      ties: Array.from({ length: STEPS - 1 }, () => false),
+    }
   }
+  return { ...track, patterns }
+}
+
+function clearTrackState(state: StudioState, id: TrackId): StudioState {
+  switch (id) {
+    case "drums":
+      return { ...state, drums: clearDrumTrack(state.drums) }
+    case "bass":
+      return { ...state, bass: clearSynthTrack(state.bass) }
+    case "synth1":
+      return { ...state, synth1: clearSynthTrack(state.synth1) }
+    case "synth2":
+      return { ...state, synth2: clearSynthTrack(state.synth2) }
+    default: {
+      const exhaustive: never = id
+      return exhaustive
+    }
+  }
+}
+
+function resetTrackState(state: StudioState, id: TrackId): StudioState {
+  const fresh = createStudio()
+  switch (id) {
+    case "drums":
+      return { ...state, drums: fresh.drums }
+    case "bass":
+      return { ...state, bass: fresh.bass }
+    case "synth1":
+      return { ...state, synth1: fresh.synth1 }
+    case "synth2":
+      return { ...state, synth2: fresh.synth2 }
+    default: {
+      const exhaustive: never = id
+      return exhaustive
+    }
+  }
+}
+
+function StudioMenu({
+  id,
+  label,
+  open,
+  items,
+  onToggle,
+}: {
+  id: MenuId
+  label: string
+  open: boolean
+  items: MenuEntry[]
+  onToggle: () => void
+}) {
+  return (
+    <div className={id === "global" ? "menu menu-global" : "menu menu-track"}>
+      <button
+        type="button"
+        className={id === "global" ? "icon-btn menu-btn" : "sq menu-btn track-menu-btn"}
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={onToggle}
+      >
+        <Menu size={16} />
+      </button>
+      {open ? (
+        <div className="menu-pop" role="menu">
+          {items.map((item, index) =>
+            item.type === "divider" ? (
+              <div key={`divider-${index}`} className="menu-divider" role="separator" />
+            ) : (
+              <button key={item.label} type="button" role="menuitem" onClick={item.onSelect}>
+                {item.label}
+              </button>
+            ),
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 function TrackChrome({
   title,
+  trackId,
   preset,
   presets,
   pattern,
@@ -456,6 +544,9 @@ function TrackChrome({
   volume,
   meter,
   faderHeight,
+  menuOpen,
+  menuItems,
+  onMenuToggle,
   onPreset,
   onPattern,
   onDice,
@@ -466,6 +557,7 @@ function TrackChrome({
   children,
 }: {
   title: string
+  trackId: TrackId
   preset: string
   presets: readonly string[]
   pattern: PatternId
@@ -475,6 +567,9 @@ function TrackChrome({
   volume: number
   meter: number
   faderHeight: number
+  menuOpen: boolean
+  menuItems: MenuEntry[]
+  onMenuToggle: () => void
   onPreset: (preset: string) => void
   onPattern: (pattern: PatternId) => void
   onDice: () => void
@@ -490,11 +585,20 @@ function TrackChrome({
         <h2>{title}</h2>
         <div className="control-row">
           <div className="control-left">
-            <select className="select select-track" aria-label={`${title} preset`} value={preset} onChange={(event) => onPreset(event.target.value)}>
+            <div className="preset-cluster">
+              <StudioMenu
+                id={trackId}
+                label={`${title} menu`}
+                open={menuOpen}
+                items={menuItems}
+                onToggle={onMenuToggle}
+              />
+              <select className="select select-track" aria-label={`${title} preset`} value={preset} onChange={(event) => onPreset(event.target.value)}>
               {presets.map((item) => (
                 <option key={item}>{item}</option>
               ))}
-            </select>
+              </select>
+            </div>
             <span className="row-label">Pattern</span>
             <div className="pattern-btns">
               {PATTERNS.map((id) => (
@@ -546,11 +650,17 @@ function DrumCard({
   track,
   playhead,
   playing,
+  menuOpen,
+  menuItems,
+  onMenuToggle,
   onChange,
 }: {
   track: DrumTrack
   playhead: number
   playing: boolean
+  menuOpen: boolean
+  menuItems: MenuEntry[]
+  onMenuToggle: () => void
   onChange: (updater: (track: DrumTrack) => DrumTrack) => void
 }) {
   const voice = track.patterns[track.pattern].voices[track.kit]
@@ -574,6 +684,7 @@ function DrumCard({
   return (
     <TrackChrome
       title="Drums"
+      trackId="drums"
       preset={track.preset}
       presets={TRACK_PRESETS.drums}
       pattern={track.pattern}
@@ -583,6 +694,9 @@ function DrumCard({
       volume={track.volume}
       meter={playing && !track.mute ? Math.round(track.volume / 8) : 0}
       faderHeight={180}
+      menuOpen={menuOpen}
+      menuItems={menuItems}
+      onMenuToggle={onMenuToggle}
       onPreset={(preset) => onChange((current) => ({ ...current, preset }))}
       onPattern={(pattern) => onChange((current) => ({ ...current, pattern }))}
       onDice={() =>
@@ -658,6 +772,9 @@ function SynthCard({
   track,
   playhead,
   playing,
+  menuOpen,
+  menuItems,
+  onMenuToggle,
   onChange,
 }: {
   id: SynthId
@@ -665,6 +782,9 @@ function SynthCard({
   track: SynthTrack
   playhead: number
   playing: boolean
+  menuOpen: boolean
+  menuItems: MenuEntry[]
+  onMenuToggle: () => void
   onChange: (updater: (track: SynthTrack) => SynthTrack) => void
 }) {
   const pattern = track.patterns[track.pattern]
@@ -680,6 +800,7 @@ function SynthCard({
   return (
     <TrackChrome
       title={title}
+      trackId={id}
       preset={track.preset}
       presets={TRACK_PRESETS[id]}
       pattern={track.pattern}
@@ -689,6 +810,9 @@ function SynthCard({
       volume={track.volume}
       meter={playing && !track.mute ? Math.round(track.volume / 8) : 0}
       faderHeight={210}
+      menuOpen={menuOpen}
+      menuItems={menuItems}
+      onMenuToggle={onMenuToggle}
       onPreset={(preset) => onChange((current) => ({ ...current, preset }))}
       onPattern={(patternId) => onChange((current) => ({ ...current, pattern: patternId }))}
       onDice={() =>
