@@ -54,6 +54,7 @@ button, select, input { font: inherit; color: inherit; }
   width: 1px;
   height: 24px;
   flex: 0 0 1px;
+  margin: 0 12px;
   background: #27272a;
 }
 
