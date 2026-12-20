@@ -591,27 +591,21 @@ function DrumCard({
         <Slider label="Decay" value={voice.decay} min={0} max={100} onChange={(decay) => setVoice({ decay })} />
       </div>
       <div className="seq">
-        <div className="seq-top">
-          {voice.accents.map((on, i) => (
+        {voice.steps.map((on, i) => (
+          <div key={i} className="seq-step">
             <button
-              key={i}
               type="button"
               className="accent"
               aria-label={`Accent ${i + 1}`}
-              aria-pressed={on}
-              data-on={on ? "true" : "false"}
+              aria-pressed={voice.accents[i]}
+              data-on={voice.accents[i] ? "true" : "false"}
               onClick={() =>
                 setVoice({
                   accents: voice.accents.map((value, index) => (index === i ? !value : value)),
                 })
               }
             />
-          ))}
-        </div>
-        <div className="seq-pads">
-          {voice.steps.map((on, i) => (
             <button
-              key={i}
               type="button"
               className="pad"
               aria-label={`Drums step ${i + 1}`}
@@ -624,13 +618,9 @@ function DrumCard({
                 })
               }
             />
-          ))}
-        </div>
-        <div className="seq-nums">
-          {voice.steps.map((_, i) => (
-            <span key={i}>{i + 1}</span>
-          ))}
-        </div>
+            <span className="step-num">{i + 1}</span>
+          </div>
+        ))}
       </div>
     </TrackChrome>
   )
@@ -716,13 +706,12 @@ function SynthCard({
         <Slider label="Decay" value={track.decay} min={0} max={100} onChange={(decay) => onChange((current) => ({ ...current, decay }))} />
       </div>
       <div className="seq">
-        <div className="seq-top notes">
-          {pattern.notes.map((note, i) => (
+        {pattern.steps.map((on, i) => (
+          <div key={i} className="seq-step">
             <select
-              key={i}
               className="note"
               aria-label={`${title} note ${i + 1}`}
-              value={note}
+              value={pattern.notes[i]}
               onChange={(event) =>
                 setPattern({
                   notes: pattern.notes.map((value, index) =>
@@ -735,12 +724,7 @@ function SynthCard({
                 <option key={item}>{item}</option>
               ))}
             </select>
-          ))}
-        </div>
-        <div className="seq-pads">
-          {pattern.steps.map((on, i) => (
             <button
-              key={i}
               type="button"
               className="pad"
               aria-label={`${title} step ${i + 1}`}
@@ -753,11 +737,7 @@ function SynthCard({
                 })
               }
             />
-          ))}
-        </div>
-        <div className="seq-ties">
-          {pattern.steps.map((_, i) => (
-            <span key={i} className="tie-cell">
+            <span className="tie-cell">
               <em>{i + 1}</em>
               {i < STEPS - 1 ? (
                 <button
@@ -776,8 +756,8 @@ function SynthCard({
                 />
               ) : null}
             </span>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </TrackChrome>
   )
