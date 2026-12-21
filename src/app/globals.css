@@ -545,22 +545,36 @@ input[type="range"]::-webkit-slider-thumb {
 
 @media (max-width: 1279px) {
   .topbar-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "lead brand"
-      "controls controls";
-    align-items: center;
-    gap: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
   }
-  .header-lead { grid-area: lead; }
+  .header-brand {
+    order: -1;
+    justify-content: center;
+    margin: 0;
+  }
+  .header-lead { width: 100%; }
+  .header-lead .select-global { flex: 1 1 auto; width: auto; min-width: 0; }
   .header-controls {
-    grid-area: controls;
-    justify-content: space-between;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
     width: 100%;
   }
-  .select-global { width: min(190px, 100%); }
-  .header-brand { grid-area: brand; margin-left: 0; justify-self: end; }
+  .header-controls .transport,
+  .header-controls .bpm { flex: 0 0 auto; }
+  .header-controls .bpm { height: 36px; }
+  .header-controls .transport,
+  .header-controls .bpm { flex: 0 0 auto; }
+  .header-controls .master {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .master .slider,
+  .master .meter-h { width: 100%; }
 
   .control-row { flex-wrap: wrap; justify-content: flex-start; }
   .control-left, .control-right { flex-wrap: wrap; gap: 12px; }
@@ -597,22 +611,31 @@ input[type="range"]::-webkit-slider-thumb {
   .topbar-inner { width: min(1440px, 100%); }
 }
 
-@media (max-width: 767px) {
+@media (min-width: 834px) and (max-width: 1279px) {
   .topbar-inner {
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: grid;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
     grid-template-areas:
-      "lead brand"
-      "controls controls";
+      "brand brand brand brand"
+      "lead transport bpm ."
+      "master master master master";
+    align-items: center;
+    gap: 10px 12px;
   }
+  .header-brand { grid-area: brand; }
+  .header-lead { grid-area: lead; width: auto; }
+  .header-lead .select-global { flex: 0 0 190px; width: 190px; }
+  .header-controls { display: contents; }
+  .transport { grid-area: transport; }
+  .bpm { grid-area: bpm; }
+  .master { grid-area: master; width: 100%; }
+}
+
+@media (max-width: 767px) {
   .header-lead { min-width: 0; }
-  .header-controls { flex-wrap: wrap; }
-  .header-controls .transport,
-  .header-controls .bpm,
-  .header-controls .master { width: 100%; }
   .brand { font-size: 22px; }
-  .select-global, .master, .master .slider, .meter-h { width: 100%; }
   .master { flex-basis: auto; }
-  .icon-btn { width: 64px; height: 40px; }
+  .icon-btn { width: 48px; height: 40px; }
   .menu-btn { width: 44px; height: 40px; }
   .track-menu-btn { width: 40px; height: 40px; }
   .bpm, .select-global, .pill, .sq { min-height: 40px; }
