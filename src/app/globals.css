@@ -617,18 +617,19 @@ input[type="range"]::-webkit-slider-thumb {
     grid-template-columns: auto auto auto minmax(0, 1fr);
     grid-template-areas:
       "brand brand brand brand"
-      "lead transport bpm ."
-      "master master master master";
+      "lead transport bpm master";
     align-items: center;
-    gap: 10px 12px;
+    gap: 10px 8px;
   }
   .header-brand { grid-area: brand; }
-  .header-lead { grid-area: lead; width: auto; }
-  .header-lead .select-global { flex: 0 0 190px; width: 190px; }
+  .header-lead { grid-area: lead; width: auto; gap: 8px; }
+  .header-lead .select-global { flex: 0 1 160px; width: 160px; min-width: 132px; }
   .header-controls { display: contents; }
-  .transport { grid-area: transport; }
+  .transport { grid-area: transport; gap: 6px; }
+  .transport .icon-btn { width: 56px; }
   .bpm { grid-area: bpm; }
-  .master { grid-area: master; width: 100%; }
+  .master { grid-area: master; width: 100%; min-width: 0; }
+  .master-volume { min-width: 0; }
 }
 
 @media (max-width: 767px) {
