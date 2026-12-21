@@ -674,6 +674,26 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 @media (min-width: 1280px) {
+  .control-right .track-mute,
+  .control-right .track-solo { display: none; }
+  .strip {
+    align-self: stretch;
+    height: 100%;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .strip-mid { min-height: 0; }
+  .strip .vfader,
+  .strip .meter-v { height: 100% !important; }
+  .strip-toggles {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .strip-toggles .pill { width: 100%; }
   .header-rule { display: block; }
   .header-brand { margin-right: 8px; flex-shrink: 0; }
   .header-controls { flex: 1 1 auto; min-width: 0; }
