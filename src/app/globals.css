@@ -595,7 +595,7 @@ input[type="range"]::-webkit-slider-thumb {
     align-items: stretch;
     gap: 8px;
     width: 100%;
-    margin-bottom: 10px;
+    margin-top: 10px;
   }
   .strip-toggles .pill { width: 100%; }
 
@@ -773,7 +773,7 @@ input[type="range"]::-webkit-slider-thumb {
   .strip-toggles {
     flex-direction: row;
     justify-content: center;
-    margin-bottom: 0;
+    margin-top: 10px;
   }
   .strip-toggles .pill { width: 72px; }
   .strip-phone { display: grid; gap: 8px; }

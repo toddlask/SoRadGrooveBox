@@ -652,14 +652,6 @@ function TrackChrome({
         {children}
       </div>
       <aside className="strip">
-        <div className="strip-toggles">
-          <button type="button" className="pill mute" aria-pressed={mute} data-on={mute ? "true" : "false"} onClick={onMute}>
-            Mute
-          </button>
-          <button type="button" className="pill mute" aria-pressed={solo} data-on={solo ? "true" : "false"} onClick={onSolo}>
-            Solo
-          </button>
-        </div>
         <span className="strip-label">Volume</span>
         <div className="strip-mid">
           <VerticalFader label={`${title} volume`} value={volume} height={faderHeight} onChange={onVolume} />
@@ -669,6 +661,14 @@ function TrackChrome({
         <div className="strip-phone">
           <Slider label="Volume" value={volume} min={0} max={100} onChange={onVolume} />
           <Meter count={16} lit={meter} horizontal />
+        </div>
+        <div className="strip-toggles">
+          <button type="button" className="pill mute" aria-pressed={mute} data-on={mute ? "true" : "false"} onClick={onMute}>
+            Mute
+          </button>
+          <button type="button" className="pill mute" aria-pressed={solo} data-on={solo ? "true" : "false"} onClick={onSolo}>
+            Solo
+          </button>
         </div>
       </aside>
     </section>
