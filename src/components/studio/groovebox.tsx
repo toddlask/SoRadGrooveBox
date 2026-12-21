@@ -618,31 +618,33 @@ function TrackChrome({
               ))}
               </select>
             </div>
-            <span className="row-label">Pattern</span>
-            <div className="pattern-btns">
-              {PATTERNS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="sq"
-                  aria-pressed={pattern === id}
-                  data-on={pattern === id ? "true" : "false"}
-                  onClick={() => onPattern(id)}
-                >
-                  {id}
-                </button>
-              ))}
+            <div className="pattern-cluster">
+              <span className="row-label">Pattern</span>
+              <div className="pattern-btns">
+                {PATTERNS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="sq"
+                    aria-pressed={pattern === id}
+                    data-on={pattern === id ? "true" : "false"}
+                    onClick={() => onPattern(id)}
+                  >
+                    {id}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="sq dice" aria-label={`${title} randomize`} onClick={onDice}>
+                <DiceIcon />
+              </button>
             </div>
           </div>
-          <button type="button" className="sq dice" aria-label={`${title} randomize`} onClick={onDice}>
-            <DiceIcon />
-          </button>
           <div className="control-right">
             <Slider className="swing" label="Swing" value={swing} min={0} max={100} onChange={onSwing} />
-            <button type="button" className="pill mute" aria-pressed={mute} data-on={mute ? "true" : "false"} onClick={onMute}>
+            <button type="button" className="pill mute track-mute" aria-pressed={mute} data-on={mute ? "true" : "false"} onClick={onMute}>
               Mute
             </button>
-            <button type="button" className="pill mute" aria-pressed={solo} data-on={solo ? "true" : "false"} onClick={onSolo}>
+            <button type="button" className="pill mute track-solo" aria-pressed={solo} data-on={solo ? "true" : "false"} onClick={onSolo}>
               Solo
             </button>
           </div>
