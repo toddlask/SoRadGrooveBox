@@ -585,7 +585,9 @@ input[type="range"]::-webkit-slider-thumb {
 
   .control-row { flex-wrap: wrap; justify-content: flex-start; }
   .control-left, .control-right { flex-wrap: wrap; gap: 12px; }
-  .control-right .swing { width: min(250px, 100%); margin-right: 0; }
+  .control-right { width: 100%; }
+  .control-right .swing,
+  .swing { width: 100%; max-width: none; margin-right: 0; }
   .control-right .track-mute,
   .control-right .track-solo { display: none; }
   .strip { padding-left: 8px; padding-right: 8px; }
@@ -626,8 +628,10 @@ input[type="range"]::-webkit-slider-thumb {
     align-items: center;
     text-align: center;
   }
-  .site-footer-brand { justify-content: center; }
-  .site-footer-link { text-align: center; }
+  .site-footer-brand { display: contents; }
+  .site-footer-brand > div { order: 1; }
+  .site-footer-link { order: 2; text-align: center; }
+  .site-footer-logo { order: 3; }
 
   .seq {
     grid-template-columns: repeat(8, minmax(0, 1fr));
