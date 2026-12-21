@@ -574,6 +574,7 @@ function TrackChrome({
   onSolo,
   onVolume,
   children,
+  sequencer,
 }: {
   title: string
   trackId: TrackId
@@ -597,6 +598,7 @@ function TrackChrome({
   onSolo: () => void
   onVolume: (volume: number) => void
   children: ReactNode
+  sequencer: ReactNode
 }) {
   return (
     <section className={title === "Drums" ? "card card-drums" : "card"}>
@@ -618,29 +620,8 @@ function TrackChrome({
               ))}
               </select>
             </div>
-            <div className="pattern-cluster">
-              <span className="row-label">Pattern</span>
-              <div className="pattern-btns">
-                {PATTERNS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="sq"
-                    aria-pressed={pattern === id}
-                    data-on={pattern === id ? "true" : "false"}
-                    onClick={() => onPattern(id)}
-                  >
-                    {id}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="sq dice" aria-label={`${title} randomize`} onClick={onDice}>
-                <DiceIcon />
-              </button>
-            </div>
           </div>
           <div className="control-right">
-            <Slider className="swing" label="Swing" value={swing} min={0} max={100} onChange={onSwing} />
             <button type="button" className="pill mute track-mute" aria-pressed={mute} data-on={mute ? "true" : "false"} onClick={onMute}>
               Mute
             </button>
@@ -650,6 +631,30 @@ function TrackChrome({
           </div>
         </div>
         {children}
+        <div className="pattern-row">
+          <div className="pattern-cluster">
+            <span className="row-label">Pattern</span>
+            <div className="pattern-btns">
+              {PATTERNS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="sq"
+                  aria-pressed={pattern === id}
+                  data-on={pattern === id ? "true" : "false"}
+                  onClick={() => onPattern(id)}
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="sq dice" aria-label={`${title} randomize`} onClick={onDice}>
+              <DiceIcon />
+            </button>
+          </div>
+          <Slider className="swing" label="Swing" value={swing} min={0} max={100} onChange={onSwing} />
+        </div>
+        {sequencer}
       </div>
       <aside className="strip">
         <span className="strip-label">Volume</span>
@@ -738,27 +743,7 @@ function DrumCard({
       onMute={() => onChange((current) => ({ ...current, mute: !current.mute }))}
       onSolo={() => onChange((current) => ({ ...current, solo: !current.solo }))}
       onVolume={(volume) => onChange((current) => ({ ...current, volume }))}
-    >
-      <div className="choice-row">
-        <span className="row-label">Kit Piece</span>
-        {KIT_PIECES.map((piece) => (
-          <button
-            key={piece}
-            type="button"
-            className="pill"
-            aria-pressed={track.kit === piece}
-            data-on={track.kit === piece ? "true" : "false"}
-            onClick={() => onChange((current) => ({ ...current, kit: piece as KitPiece }))}
-          >
-            {piece}
-          </button>
-        ))}
-      </div>
-      <div className="slider-grid three">
-        <Slider label="Volume" value={voice.level} min={0} max={100} onChange={(level) => setVoice({ level })} />
-        <Slider label="Tune" value={voice.tune} min={-12} max={12} onChange={(tune) => setVoice({ tune })} />
-        <Slider label="Decay" value={voice.decay} min={0} max={100} onChange={(decay) => setVoice({ decay })} />
-      </div>
+      sequencer={
       <div className="seq">
         {voice.steps.map((on, i) => (
           <div key={i} className="seq-step">
@@ -790,6 +775,28 @@ function DrumCard({
             <span className="step-num">{i + 1}</span>
           </div>
         ))}
+      </div>
+      }
+    >
+      <div className="choice-row">
+        <span className="row-label">Kit Piece</span>
+        {KIT_PIECES.map((piece) => (
+          <button
+            key={piece}
+            type="button"
+            className="pill"
+            aria-pressed={track.kit === piece}
+            data-on={track.kit === piece ? "true" : "false"}
+            onClick={() => onChange((current) => ({ ...current, kit: piece as KitPiece }))}
+          >
+            {piece}
+          </button>
+        ))}
+      </div>
+      <div className="slider-grid three">
+        <Slider label="Volume" value={voice.level} min={0} max={100} onChange={(level) => setVoice({ level })} />
+        <Slider label="Tune" value={voice.tune} min={-12} max={12} onChange={(tune) => setVoice({ tune })} />
+        <Slider label="Decay" value={voice.decay} min={0} max={100} onChange={(decay) => setVoice({ decay })} />
       </div>
     </TrackChrome>
   )
@@ -855,35 +862,7 @@ function SynthCard({
       onMute={() => onChange((current) => ({ ...current, mute: !current.mute }))}
       onSolo={() => onChange((current) => ({ ...current, solo: !current.solo }))}
       onVolume={(volume) => onChange((current) => ({ ...current, volume }))}
-    >
-      <div className="choice-row">
-        <span className="row-label">Waveform</span>
-        {WAVEFORMS.map((wave) => (
-          <button
-            key={wave}
-            type="button"
-            className="pill"
-            aria-pressed={track.waveform === wave}
-            data-on={track.waveform === wave ? "true" : "false"}
-            onClick={() => onChange((current) => ({ ...current, waveform: wave as Waveform }))}
-          >
-            {wave}
-          </button>
-        ))}
-      </div>
-      <div className="slider-grid three">
-        <Slider label="Tune" value={track.tune} min={-12} max={12} onChange={(tune) => onChange((current) => ({ ...current, tune }))} />
-        <Slider label="Cutoff" value={track.cutoff} min={0} max={100} onChange={(cutoff) => onChange((current) => ({ ...current, cutoff }))} />
-        <Slider
-          label="Resonance"
-          value={track.resonance}
-          min={0}
-          max={100}
-          onChange={(resonance) => onChange((current) => ({ ...current, resonance }))}
-        />
-        <Slider label="Env Mod" value={track.envMod} min={0} max={100} onChange={(envMod) => onChange((current) => ({ ...current, envMod }))} />
-        <Slider label="Decay" value={track.decay} min={0} max={100} onChange={(decay) => onChange((current) => ({ ...current, decay }))} />
-      </div>
+      sequencer={
       <div className="seq">
         {pattern.steps.map((on, i) => (
           <div key={i} className="seq-step">
@@ -937,6 +916,36 @@ function SynthCard({
             </span>
           </div>
         ))}
+      </div>
+      }
+    >
+      <div className="choice-row">
+        <span className="row-label">Waveform</span>
+        {WAVEFORMS.map((wave) => (
+          <button
+            key={wave}
+            type="button"
+            className="pill"
+            aria-pressed={track.waveform === wave}
+            data-on={track.waveform === wave ? "true" : "false"}
+            onClick={() => onChange((current) => ({ ...current, waveform: wave as Waveform }))}
+          >
+            {wave}
+          </button>
+        ))}
+      </div>
+      <div className="slider-grid three">
+        <Slider label="Tune" value={track.tune} min={-12} max={12} onChange={(tune) => onChange((current) => ({ ...current, tune }))} />
+        <Slider label="Cutoff" value={track.cutoff} min={0} max={100} onChange={(cutoff) => onChange((current) => ({ ...current, cutoff }))} />
+        <Slider
+          label="Resonance"
+          value={track.resonance}
+          min={0}
+          max={100}
+          onChange={(resonance) => onChange((current) => ({ ...current, resonance }))}
+        />
+        <Slider label="Env Mod" value={track.envMod} min={0} max={100} onChange={(envMod) => onChange((current) => ({ ...current, envMod }))} />
+        <Slider label="Decay" value={track.decay} min={0} max={100} onChange={(decay) => onChange((current) => ({ ...current, decay }))} />
       </div>
     </TrackChrome>
   )

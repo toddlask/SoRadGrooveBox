@@ -358,10 +358,19 @@ button, select, input { font: inherit; color: inherit; }
 
 .control-left, .control-right { gap: 24px; }
 .pattern-btns { gap: 10px; }
-.pattern-cluster { display: contents; }
-@media (min-width: 834px) {
-  .dice { margin-left: -8px; }
+.pattern-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
 }
+.pattern-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pattern-row .swing { width: 250px; }
 .choice-row { gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 
 .row-label { color: #d4d4d8; font-size: 14px; }
@@ -605,6 +614,11 @@ input[type="range"]::-webkit-slider-thumb {
   .header-controls,
   .master { justify-content: center; }
   .card h2 { text-align: center; }
+  .pattern-row {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
   .pattern-cluster {
     display: flex;
     flex-wrap: wrap;
@@ -743,20 +757,19 @@ input[type="range"]::-webkit-slider-thumb {
   .control-right { display: contents; }
   .preset-cluster { grid-row: 2; grid-column: 1 / -1; width: 100%; }
   .preset-cluster .select-track { flex: 1 1 auto; width: auto; min-width: 0; }
+  .pattern-row,
+  .choice-row,
+  .slider-grid,
+  .seq { grid-column: 1 / -1; }
   .pattern-cluster {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    grid-row: 3;
-    grid-column: 1 / -1;
     align-items: center;
     gap: 8px;
     min-width: 0;
   }
-  .swing { grid-row: 4; grid-column: 1 / -1; width: 100%; margin: 0; }
-  .choice-row,
-  .slider-grid,
-  .seq { grid-column: 1 / -1; }
+  .swing { width: 100%; margin: 0; }
 
   .choice-row {
     display: grid;
