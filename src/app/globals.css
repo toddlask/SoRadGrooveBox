@@ -372,6 +372,7 @@ button, select, input { font: inherit; color: inherit; }
 }
 .pattern-cluster .pill {
   width: 72px;
+  flex: 0 0 72px;
   padding: 0;
 }
 .dice {
@@ -714,6 +715,13 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 @media (min-width: 834px) and (max-width: 1279px) {
+  .strip {
+    align-self: stretch;
+    height: 100%;
+  }
+  .strip-mid { min-height: 0; }
+  .strip .vfader,
+  .strip .meter-v { height: 100% !important; }
   .topbar-inner {
     display: grid;
     grid-template-columns: auto auto auto minmax(0, 1fr);
@@ -814,7 +822,10 @@ input[type="range"]::-webkit-slider-thumb {
   }
   .choice-row .row-label { grid-column: 1 / -1; text-align: center; }
   .choice-row .pill { width: 100%; }
-  .pattern-cluster .pill { width: calc((100% - 24px) / 4); }
+  .pattern-cluster .pill {
+    width: 72px;
+    flex: 0 0 72px;
+  }
 
   .strip {
     width: auto;
