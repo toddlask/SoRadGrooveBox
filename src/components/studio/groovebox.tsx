@@ -734,7 +734,7 @@ function DrumCard({
         ))}
       </div>
       <div className="slider-grid three">
-        <Slider label="Level" value={voice.level} min={0} max={100} onChange={(level) => setVoice({ level })} />
+        <Slider label="Volume" value={voice.level} min={0} max={100} onChange={(level) => setVoice({ level })} />
         <Slider label="Tune" value={voice.tune} min={-12} max={12} onChange={(tune) => setVoice({ tune })} />
         <Slider label="Decay" value={voice.decay} min={0} max={100} onChange={(decay) => setVoice({ decay })} />
       </div>

@@ -92,7 +92,7 @@ function notes(): Note[] {
 }
 
 function drumVoice(): DrumVoice {
-  return { steps: bits(), accents: bits(), level: 80, tune: 0, decay: 50 }
+  return { steps: bits(), accents: bits(), level: 70, tune: 0, decay: 50 }
 }
 
 function drumPattern(): DrumPattern {
