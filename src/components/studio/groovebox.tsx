@@ -360,8 +360,19 @@ export function Groovebox() {
             </div>
             <span className="header-rule" aria-hidden="true" />
             <div className="master">
-              <Slider label="Volume" value={state.volume} min={0} max={100} onChange={(volume) => patch({ volume })} />
-              <Meter count={24} lit={masterLit} />
+              <div className="master-volume">
+                <Slider label="Volume" value={state.volume} min={0} max={100} onChange={(volume) => patch({ volume })} />
+                <Meter count={24} lit={masterLit} />
+              </div>
+              <button
+                type="button"
+                className="pill mute"
+                aria-pressed={state.muted}
+                data-on={state.muted ? "true" : "false"}
+                onClick={() => patch({ muted: !state.muted })}
+              >
+                Mute
+              </button>
             </div>
           </div>
           <div className="header-brand">

@@ -72,6 +72,7 @@ export interface StudioState {
   playing: boolean
   bpm: number
   volume: number
+  muted: boolean
   playhead: number
   drums: DrumTrack
   bass: SynthTrack
@@ -127,6 +128,7 @@ export function createStudio(): StudioState {
     playing: false,
     bpm: 130,
     volume: 70,
+    muted: false,
     playhead: 0,
     drums: { ...shell("Classic Kit"), kit: "Kick", patterns: patterns(drumPattern) },
     bass: {
