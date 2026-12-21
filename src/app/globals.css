@@ -117,10 +117,12 @@ button, select, input { font: inherit; color: inherit; }
 
 .bpm {
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 12px;
+  padding: 0;
+  overflow: hidden;
 }
 
 .bpm button, .bpm input {
@@ -128,6 +130,24 @@ button, select, input { font: inherit; color: inherit; }
   background: transparent;
   color: #f8f8fa;
 }
+
+.bpm button {
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.bpm button:hover,
+.bpm button:focus-visible { background: #1a1a20; }
+
+.bpm button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px #f8f8fa;
+}
+
+.bpm input, .bpm span { align-self: center; }
 
 .bpm input { width: 42px; text-align: center; }
 .bpm input::-webkit-outer-spin-button,
@@ -537,11 +557,11 @@ input[type="range"]::-webkit-slider-thumb {
 
 @media (min-width: 1280px) {
   .header-rule { display: block; }
-  .header-brand { margin-right: 56px; flex-shrink: 0; }
+  .header-brand { margin-right: 24px; flex-shrink: 0; }
   .master,
   .master .slider,
-  .master .meter-h { width: 146px; }
-  .master { flex-basis: 146px; }
+  .master .meter-h { width: 178px; }
+  .master { flex-basis: 178px; }
 }
 
 @media (max-width: 767px) {
@@ -563,6 +583,8 @@ input[type="range"]::-webkit-slider-thumb {
   .menu-btn { width: 44px; height: 40px; }
   .track-menu-btn { width: 40px; height: 40px; }
   .bpm, .select-global, .pill, .sq { min-height: 40px; }
+  .header-controls .bpm { justify-content: space-between; }
+  .bpm button { flex-basis: 48px; }
   .sq { width: 40px; height: 40px; }
 
   .card { grid-template-columns: 1fr; }
