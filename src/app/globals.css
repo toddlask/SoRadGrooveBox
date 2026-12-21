@@ -608,10 +608,9 @@ input[type="range"]::-webkit-slider-thumb {
   .control-left, .control-right { flex-wrap: wrap; gap: 12px; }
   .control-right { width: 100%; }
   .swing {
-    width: calc((100% - 80px) / 3);
+    width: 100%;
     max-width: none;
     margin-right: 0;
-    margin-inline: auto;
   }
   .control-right .track-mute,
   .control-right .track-solo { display: none; }
@@ -847,14 +846,8 @@ input[type="range"]::-webkit-slider-thumb {
 
 @media (min-width: 640px) and (max-width: 833px) {
   .slider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .swing { width: calc((100% - 40px) / 2); }
-}
-
-@media (min-width: 640px) and (max-width: 767px) {
-  .swing { width: calc((100% - 16px) / 2); }
 }
 
 @media (max-width: 639px) {
   .slider-grid { grid-template-columns: 1fr; }
-  .swing { width: 100%; }
 }
