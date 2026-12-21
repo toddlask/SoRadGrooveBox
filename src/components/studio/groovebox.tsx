@@ -631,28 +631,26 @@ function TrackChrome({
           </div>
         </div>
         {children}
-        <div className="pattern-row">
-          <div className="pattern-cluster">
-            <span className="row-label">Pattern</span>
-            <div className="pattern-btns">
-              {PATTERNS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="pill"
-                  aria-pressed={pattern === id}
-                  data-on={pattern === id ? "true" : "false"}
-                  onClick={() => onPattern(id)}
-                >
-                  {id}
-                </button>
-              ))}
-            </div>
-            <button type="button" className="pill dice" aria-label={`${title} randomize`} onClick={onDice}>
-              <DiceIcon />
+        <div className="choice-row">
+          <span className="row-label">Pattern</span>
+          {PATTERNS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="pill"
+              aria-pressed={pattern === id}
+              data-on={pattern === id ? "true" : "false"}
+              onClick={() => onPattern(id)}
+            >
+              {id}
             </button>
-          </div>
-          <Slider className="swing" label="Swing" value={swing} min={0} max={100} onChange={onSwing} />
+          ))}
+          <button type="button" className="pill dice" aria-label={`${title} randomize`} onClick={onDice}>
+            <DiceIcon />
+          </button>
+        </div>
+        <div className="slider-grid three">
+          <Slider label="Swing" value={swing} min={0} max={100} onChange={onSwing} />
         </div>
         {sequencer}
       </div>
