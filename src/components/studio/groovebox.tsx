@@ -1,6 +1,6 @@
 "use client"
 
-import { Menu, Play, Repeat, Square } from "lucide-react"
+import { ChevronDown, ChevronUp, Menu, Play, Repeat, Square } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import {
@@ -341,19 +341,21 @@ export function Groovebox() {
             <span className="header-rule" aria-hidden="true" />
             <div className="bpm">
               <button type="button" aria-label="Decrease BPM" onClick={() => patch({ bpm: clamp(state.bpm - 1, 60, 200) })}>
-                &lt;
+                <ChevronDown size={16} />
               </button>
-              <input
-                aria-label="BPM"
-                type="number"
-                min={60}
-                max={200}
-                value={state.bpm}
-                onChange={(event) => patch({ bpm: clamp(Number(event.target.value) || 60, 60, 200) })}
-              />
-              <span>BPM</span>
+              <div className="bpm-readout">
+                <input
+                  aria-label="BPM"
+                  type="number"
+                  min={60}
+                  max={200}
+                  value={state.bpm}
+                  onChange={(event) => patch({ bpm: clamp(Number(event.target.value) || 60, 60, 200) })}
+                />
+                <span>BPM</span>
+              </div>
               <button type="button" aria-label="Increase BPM" onClick={() => patch({ bpm: clamp(state.bpm + 1, 60, 200) })}>
-                &gt;
+                <ChevronUp size={16} />
               </button>
             </div>
             <span className="header-rule" aria-hidden="true" />
