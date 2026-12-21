@@ -639,7 +639,7 @@ function TrackChrome({
                 <button
                   key={id}
                   type="button"
-                  className="sq"
+                  className="pill"
                   aria-pressed={pattern === id}
                   data-on={pattern === id ? "true" : "false"}
                   onClick={() => onPattern(id)}
@@ -648,7 +648,7 @@ function TrackChrome({
                 </button>
               ))}
             </div>
-            <button type="button" className="sq dice" aria-label={`${title} randomize`} onClick={onDice}>
+            <button type="button" className="pill dice" aria-label={`${title} randomize`} onClick={onDice}>
               <DiceIcon />
             </button>
           </div>

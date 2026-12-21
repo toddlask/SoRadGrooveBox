@@ -357,7 +357,7 @@ button, select, input { font: inherit; color: inherit; }
 }
 
 .control-left, .control-right { gap: 24px; }
-.pattern-btns { gap: 10px; }
+.pattern-btns { gap: 8px; }
 .pattern-row {
   display: flex;
   align-items: center;
@@ -368,7 +368,15 @@ button, select, input { font: inherit; color: inherit; }
 .pattern-cluster {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+.pattern-cluster .pill {
+  width: 72px;
+  padding: 0;
+}
+.dice {
+  display: grid;
+  place-items: center;
 }
 .pattern-row .swing { width: calc((100% - 80px) / 3); }
 .choice-row { gap: 8px; margin-top: 12px; flex-wrap: wrap; }
@@ -383,7 +391,7 @@ button, select, input { font: inherit; color: inherit; }
   border-width: 2px;
   border-color: #e4e4e8;
 }
-.pill.mute, .choice-row .pill { width: 72px; padding: 0; }
+.pill.mute, .choice-row .pill, .pattern-cluster .pill { width: 72px; padding: 0; }
 .control-right { gap: 10px; }
 .control-right .swing { width: 250px; margin-right: 14px; }
 
@@ -774,6 +782,7 @@ input[type="range"]::-webkit-slider-thumb {
     justify-content: center;
     align-items: center;
     gap: 8px;
+    width: 100%;
     min-width: 0;
   }
   .swing { margin: 0; }
@@ -785,6 +794,7 @@ input[type="range"]::-webkit-slider-thumb {
   }
   .choice-row .row-label { grid-column: 1 / -1; text-align: center; }
   .choice-row .pill { width: 100%; }
+  .pattern-cluster .pill { width: calc((100% - 24px) / 4); }
 
   .strip {
     width: auto;
