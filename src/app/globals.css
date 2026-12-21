@@ -59,7 +59,7 @@ button, select, input { font: inherit; color: inherit; }
 }
 
 .brand {
-  font-size: 22px;
+  font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: #09090b;
@@ -244,8 +244,10 @@ button, select, input { font: inherit; color: inherit; }
 .site-footer-brand strong {
   display: block;
   font-size: 18px;
-  font-weight: 500;
-  color: #f4f4f5;
+  font-weight: 700;
+  color: #09090b;
+  -webkit-text-stroke: 2px #e4e4e8;
+  paint-order: stroke fill;
 }
 
 .site-footer-brand p {
@@ -413,13 +415,15 @@ input[type="range"]::-webkit-slider-thumb {
   font-size: 12px;
 }
 
-.tie-cell { position: relative; }
+.tie-cell { position: relative; min-height: 26px; }
 .tie {
   position: absolute;
-  top: 8px;
+  top: 5px;
   left: calc(100% + 4px);
   width: 18px;
-  height: 10px;
+  height: 20px;
+  display: grid;
+  place-items: center;
   transform: translateX(-50%);
   border: 1px solid #d4d4d8;
   border-radius: 3px;
@@ -431,7 +435,6 @@ input[type="range"]::-webkit-slider-thumb {
   display: block;
   width: 8px;
   height: 1px;
-  margin: 3px auto 0;
   background: currentColor;
 }
 
@@ -537,8 +540,8 @@ input[type="range"]::-webkit-slider-thumb {
   .header-brand { margin-right: 56px; flex-shrink: 0; }
   .master,
   .master .slider,
-  .master .meter-h { width: 172px; }
-  .master { flex-basis: 172px; }
+  .master .meter-h { width: 146px; }
+  .master { flex-basis: 146px; }
 }
 
 @media (max-width: 767px) {
@@ -553,7 +556,7 @@ input[type="range"]::-webkit-slider-thumb {
   .header-controls .transport,
   .header-controls .bpm,
   .header-controls .master { width: 100%; }
-  .brand { font-size: 18px; }
+  .brand { font-size: 22px; }
   .select-global, .master, .master .slider, .meter-h { width: 100%; }
   .master { flex-basis: auto; }
   .icon-btn { width: 64px; height: 40px; }
