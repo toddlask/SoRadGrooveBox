@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronUp, Menu, Play, Repeat, Square } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
+import { randomDrumPattern } from "@/lib/audio/drums"
 import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
 import {
   GLOBAL_PRESETS,
@@ -181,7 +182,7 @@ export function Groovebox() {
   const [state, setState] = useState<StudioState>(createStudio)
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const { play, stop, playhead, meter } = useGrooveEngine(state, (playing, nextPlayhead) => {
+  const { play, stop, playhead, meter, drumsMeter } = useGrooveEngine(state, (playing, nextPlayhead) => {
     setState((current) => {
       const playheadValue = nextPlayhead < 0 ? 0 : nextPlayhead
       if (current.playing === playing && current.playhead === playheadValue) return current
@@ -390,6 +391,7 @@ export function Groovebox() {
               track={state.drums}
               playhead={soundingStep}
               playing={state.playing}
+              meter={drumsMeter}
               menuOpen={openMenu === "drums"}
               menuItems={trackItems("drums")}
               onMenuToggle={() => toggleMenu("drums")}
@@ -682,6 +684,7 @@ function DrumCard({
   track,
   playhead,
   playing,
+  meter,
   menuOpen,
   menuItems,
   onMenuToggle,
@@ -690,6 +693,7 @@ function DrumCard({
   track: DrumTrack
   playhead: number
   playing: boolean
+  meter: number
   menuOpen: boolean
   menuItems: MenuEntry[]
   onMenuToggle: () => void
@@ -724,7 +728,7 @@ function DrumCard({
       mute={track.mute}
       solo={track.solo}
       volume={track.volume}
-      meter={playing && !track.mute ? Math.round(track.volume / 8) : 0}
+      meter={meter}
       faderHeight={180}
       menuOpen={menuOpen}
       menuItems={menuItems}
@@ -732,10 +736,13 @@ function DrumCard({
       onPreset={(preset) => onChange((current) => ({ ...current, preset }))}
       onPattern={(pattern) => onChange((current) => ({ ...current, pattern }))}
       onDice={() =>
-        setVoice({
-          steps: randomBits(),
-          accents: randomBits(),
-        })
+        onChange((current) => ({
+          ...current,
+          patterns: {
+            ...current.patterns,
+            [current.pattern]: randomDrumPattern(current.patterns[current.pattern]),
+          },
+        }))
       }
       onSwing={(swing) => onChange((current) => ({ ...current, swing }))}
       onMute={() => onChange((current) => ({ ...current, mute: !current.mute }))}
