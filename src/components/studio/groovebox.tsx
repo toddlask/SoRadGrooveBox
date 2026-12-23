@@ -8,6 +8,8 @@ import { randomSynth1Pattern } from "@/lib/audio/synth1"
 import { randomSynth2Pattern } from "@/lib/audio/synth2"
 import { randomDrumPattern } from "@/lib/audio/drums"
 import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
+import { exportMidi, midiFilename } from "@/lib/midi"
+import { downloadBlob, parseProject, projectFilename, serializeProject } from "@/lib/project"
 import {
   applyDrumPreset,
   applyGlobalPreset,
@@ -190,6 +192,7 @@ export function Groovebox() {
   const [state, setState] = useState<StudioState>(createStudio)
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const importRef = useRef<HTMLInputElement>(null)
   const { play, stop, playhead, meter, drumsMeter, bassMeter, synth1Meter, synth2Meter } = useGrooveEngine(state, (playing, nextPlayhead) => {
     setState((current) => {
       const playheadValue = nextPlayhead < 0 ? 0 : nextPlayhead
@@ -235,6 +238,32 @@ export function Groovebox() {
     closeMenu()
   }
 
+  const saveProject = () => {
+    downloadBlob(projectFilename(state), new Blob([JSON.stringify(serializeProject(state), null, 2)], { type: "application/json" }))
+    setToast("Saved project JSON.")
+    closeMenu()
+  }
+
+  const exportMidiFile = () => {
+    const bytes = exportMidi(state)
+    downloadBlob(midiFilename(state), new Blob([bytes], { type: "audio/midi" }))
+    setToast("Exported MIDI.")
+    closeMenu()
+  }
+
+  const importProject = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const next = parseProject(await file.text(), state)
+      setState(next)
+      setToast("Imported project JSON.")
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Could not import that file.")
+    } finally {
+      if (importRef.current) importRef.current.value = ""
+    }
+  }
+
   const clearAll = () => {
     setState((current) => ({
       ...current,
@@ -263,11 +292,11 @@ export function Groovebox() {
   }
 
   const globalItems: MenuEntry[] = [
-    { type: "item", label: "Save Project", onSelect: () => notifyBackend("Save Project") },
-    { type: "item", label: "Import Project", onSelect: () => notifyBackend("Import Project") },
+    { type: "item", label: "Save Project", onSelect: saveProject },
+    { type: "item", label: "Import Project", onSelect: () => importRef.current?.click() },
     { type: "divider" },
     { type: "item", label: "Export WAV", onSelect: () => notifyBackend("Export WAV") },
-    { type: "item", label: "Export MIDI", onSelect: () => notifyBackend("Export MIDI") },
+    { type: "item", label: "Export MIDI", onSelect: exportMidiFile },
     { type: "divider" },
     { type: "item", label: "Clear All", onSelect: clearAll },
     { type: "item", label: "Reset Defaults", onSelect: resetDefaults },
@@ -484,6 +513,16 @@ export function Groovebox() {
           </a>
         </div>
       </footer>
+      <input
+        ref={importRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(event) => {
+          void importProject(event.target.files?.[0])
+          closeMenu()
+        }}
+      />
       {toast ? (
         <div className="toast" role="status">
           {toast}

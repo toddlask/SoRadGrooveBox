@@ -309,7 +309,7 @@ const GLOBAL_RECIPES: Record<(typeof GLOBAL_PRESETS)[number], GlobalRecipe> = {
       [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14],
     )),
   },
-  "Warehouse Trance 04": {
+  "Neon Trance 04": {
     bpm: 138,
     drums: drumTrack("Classic Kit", 0, 74, drumPatternFrom("Classic Kit", {
       Kick: { steps: [0, 4, 8, 12], accents: [0, 8] },

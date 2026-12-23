@@ -6,7 +6,7 @@ export const GLOBAL_PRESETS = [
   "Industrial Acid 01",
   "Dark Techno 02",
   "Minimal Pulse 03",
-  "Warehouse Trance 04",
+  "Neon Trance 04",
   "EBM Stomp 05",
   "Acid Trance 06",
   "Electro Machine 07",
