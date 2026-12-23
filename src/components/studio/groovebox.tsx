@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Menu, Play, Repeat, Square } from "lucide-react
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { randomBassPattern } from "@/lib/audio/bass"
+import { randomSynth1Pattern } from "@/lib/audio/synth1"
 import { randomDrumPattern } from "@/lib/audio/drums"
 import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
 import {
@@ -183,7 +184,7 @@ export function Groovebox() {
   const [state, setState] = useState<StudioState>(createStudio)
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const { play, stop, playhead, meter, drumsMeter, bassMeter } = useGrooveEngine(state, (playing, nextPlayhead) => {
+  const { play, stop, playhead, meter, drumsMeter, bassMeter, synth1Meter } = useGrooveEngine(state, (playing, nextPlayhead) => {
     setState((current) => {
       const playheadValue = nextPlayhead < 0 ? 0 : nextPlayhead
       if (current.playing === playing && current.playhead === playheadValue) return current
@@ -406,7 +407,7 @@ export function Groovebox() {
               track={state[track.id]}
               playhead={soundingStep}
               playing={state.playing}
-              meter={track.id === "bass" ? bassMeter : undefined}
+              meter={track.id === "bass" ? bassMeter : track.id === "synth1" ? synth1Meter : undefined}
               menuOpen={openMenu === track.id}
               menuItems={trackItems(track.id)}
               onMenuToggle={() => toggleMenu(track.id)}
@@ -864,11 +865,13 @@ function SynthCard({
         setPattern(
           id === "bass"
             ? randomBassPattern()
-            : {
-                steps: randomBits(),
-                notes: Array.from({ length: STEPS }, () => randomNote()),
-                ties: Array.from({ length: STEPS - 1 }, () => Math.random() > 0.75),
-              },
+            : id === "synth1"
+              ? randomSynth1Pattern()
+              : {
+                  steps: randomBits(),
+                  notes: Array.from({ length: STEPS }, () => randomNote()),
+                  ties: Array.from({ length: STEPS - 1 }, () => Math.random() > 0.75),
+                },
         )
       }
       onSwing={(swing) => onChange((current) => ({ ...current, swing }))}

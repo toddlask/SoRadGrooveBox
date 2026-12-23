@@ -31,6 +31,7 @@ export function useGrooveEngine(
   const [meter, setMeter] = useState(0)
   const [drumsMeter, setDrumsMeter] = useState(0)
   const [bassMeter, setBassMeter] = useState(0)
+  const [synth1Meter, setSynth1Meter] = useState(0)
 
   onTransportRef.current = onTransport
 
@@ -44,11 +45,13 @@ export function useGrooveEngine(
     const unsubMeter = engine.subscribeMeter(setMeter)
     const unsubDrumsMeter = engine.subscribeDrumsMeter(setDrumsMeter)
     const unsubBassMeter = engine.subscribeBassMeter(setBassMeter)
+    const unsubSynth1Meter = engine.subscribeSynth1Meter(setSynth1Meter)
     return () => {
       unsubTransport()
       unsubMeter()
       unsubDrumsMeter()
       unsubBassMeter()
+      unsubSynth1Meter()
       engine.dispose()
       engineRef.current = null
     }
@@ -79,6 +82,7 @@ export function useGrooveEngine(
     meter,
     drumsMeter,
     bassMeter,
+    synth1Meter,
     engineRef,
   }
 }
