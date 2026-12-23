@@ -11,7 +11,7 @@ import {
 
 export type BassMeterListener = (lit: number) => void
 
-const GAIN_TAU = 0.02
+const GAIN_TAU = 0.01
 const METER_SEGMENTS = 16
 const C2 = 65.40639132514966
 const PENTA: Note[] = ["C", "D#", "F", "G", "A#"]
@@ -57,7 +57,7 @@ function oscType(waveform: Waveform): OscillatorType {
   }
 }
 
-function makeSaturator(ctx: AudioContext): WaveShaperNode {
+function makeSaturator(ctx: BaseAudioContext): WaveShaperNode {
   const shaper = ctx.createWaveShaper()
   const curve = new Float32Array(1024)
   for (let i = 0; i < curve.length; i += 1) {
@@ -70,7 +70,7 @@ function makeSaturator(ctx: AudioContext): WaveShaperNode {
 }
 
 export class BassVoice {
-  private ctx: AudioContext | null = null
+  private ctx: BaseAudioContext | null = null
   private bassGain: GainNode | null = null
   private bassAnalyser: AnalyserNode | null = null
   private meterBytes: Uint8Array<ArrayBuffer> | null = null
@@ -87,7 +87,7 @@ export class BassVoice {
   private lastLit = -1
   private listeners = new Set<BassMeterListener>()
 
-  attach(ctx: AudioContext, masterGain: GainNode): void {
+  attach(ctx: BaseAudioContext, masterGain: GainNode): void {
     if (this.ctx === ctx && this.bassGain) return
     const bassGain = ctx.createGain()
     const bassAnalyser = ctx.createAnalyser()

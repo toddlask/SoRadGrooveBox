@@ -13,7 +13,7 @@ const TRACK_IDS: TrackId[] = ["drums", "bass", "synth1", "synth2"]
 const LOOKAHEAD_MS = 25
 const SCHEDULE_AHEAD_S = 0.1
 const START_DELAY_S = 0.05
-const GAIN_TAU = 0.02
+const GAIN_TAU = 0.01
 const METER_SEGMENTS = 24
 
 type ScheduledUi = {

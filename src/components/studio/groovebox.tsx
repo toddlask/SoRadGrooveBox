@@ -10,6 +10,7 @@ import { randomDrumPattern } from "@/lib/audio/drums"
 import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
 import { exportMidi, midiFilename } from "@/lib/midi"
 import { downloadBlob, parseProject, projectFilename, serializeProject } from "@/lib/project"
+import { renderWav, wavFilename } from "@/lib/wav"
 import {
   applyDrumPreset,
   applyGlobalPreset,
@@ -193,6 +194,7 @@ export function Groovebox() {
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const importRef = useRef<HTMLInputElement>(null)
+  const wavBusy = useRef(false)
   const { play, stop, playhead, meter, drumsMeter, bassMeter, synth1Meter, synth2Meter } = useGrooveEngine(state, (playing, nextPlayhead) => {
     setState((current) => {
       const playheadValue = nextPlayhead < 0 ? 0 : nextPlayhead
@@ -242,6 +244,22 @@ export function Groovebox() {
     downloadBlob(projectFilename(state), new Blob([JSON.stringify(serializeProject(state), null, 2)], { type: "application/json" }))
     setToast("Saved project JSON.")
     closeMenu()
+  }
+
+  const exportWavFile = () => {
+    if (wavBusy.current) return
+    wavBusy.current = true
+    setToast("Rendering WAV…")
+    closeMenu()
+    void renderWav(state)
+      .then((bytes) => {
+        downloadBlob(wavFilename(state), new Blob([bytes], { type: "audio/wav" }))
+        setToast("Exported WAV.")
+      })
+      .catch(() => setToast("Could not export WAV."))
+      .finally(() => {
+        wavBusy.current = false
+      })
   }
 
   const exportMidiFile = () => {
@@ -295,7 +313,7 @@ export function Groovebox() {
     { type: "item", label: "Save Project", onSelect: saveProject },
     { type: "item", label: "Import Project", onSelect: () => importRef.current?.click() },
     { type: "divider" },
-    { type: "item", label: "Export WAV", onSelect: () => notifyBackend("Export WAV") },
+    { type: "item", label: "Export WAV", onSelect: exportWavFile },
     { type: "item", label: "Export MIDI", onSelect: exportMidiFile },
     { type: "divider" },
     { type: "item", label: "Clear All", onSelect: clearAll },
@@ -306,8 +324,8 @@ export function Groovebox() {
     { type: "item", label: "Save Track", onSelect: () => notifyBackend("Save Track") },
     { type: "item", label: "Import Track", onSelect: () => notifyBackend("Import Track") },
     { type: "divider" },
-    { type: "item", label: "Export WAV", onSelect: () => notifyBackend("Export WAV") },
-    { type: "item", label: "Export MIDI", onSelect: () => notifyBackend("Export MIDI") },
+    { type: "item", label: "Export WAV", onSelect: exportWavFile },
+    { type: "item", label: "Export MIDI", onSelect: exportMidiFile },
     { type: "divider" },
     { type: "item", label: "Clear Track", onSelect: () => clearTrack(id) },
     { type: "item", label: "Reset Track", onSelect: () => resetTrack(id) },

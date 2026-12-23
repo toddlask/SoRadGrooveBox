@@ -11,7 +11,7 @@ import {
 
 export type Synth1MeterListener = (lit: number) => void
 
-const GAIN_TAU = 0.02
+const GAIN_TAU = 0.01
 const METER_SEGMENTS = 16
 const C4 = 261.6255653005986
 const DETUNE = 2 ** (8 / 1200)
@@ -57,7 +57,7 @@ function oscType(waveform: Waveform): OscillatorType {
   }
 }
 
-function makeSaturator(ctx: AudioContext): WaveShaperNode {
+function makeSaturator(ctx: BaseAudioContext): WaveShaperNode {
   const shaper = ctx.createWaveShaper()
   const curve = new Float32Array(1024)
   for (let i = 0; i < curve.length; i += 1) {
@@ -70,7 +70,7 @@ function makeSaturator(ctx: AudioContext): WaveShaperNode {
 }
 
 export class Synth1Voice {
-  private ctx: AudioContext | null = null
+  private ctx: BaseAudioContext | null = null
   private synth1Gain: GainNode | null = null
   private synth1Analyser: AnalyserNode | null = null
   private meterBytes: Uint8Array<ArrayBuffer> | null = null
@@ -88,7 +88,7 @@ export class Synth1Voice {
   private lastLit = -1
   private listeners = new Set<Synth1MeterListener>()
 
-  attach(ctx: AudioContext, masterGain: GainNode): void {
+  attach(ctx: BaseAudioContext, masterGain: GainNode): void {
     if (this.ctx === ctx && this.synth1Gain) return
     const synth1Gain = ctx.createGain()
     const synth1Analyser = ctx.createAnalyser()

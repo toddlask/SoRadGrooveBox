@@ -2,7 +2,7 @@ import { KIT_PIECES, STEPS, type DrumPattern, type DrumTrack, type KitPiece, typ
 
 export type DrumMeterListener = (lit: number) => void
 
-const GAIN_TAU = 0.02
+const GAIN_TAU = 0.01
 const METER_SEGMENTS = 16
 const CHOKE_S = 0.018
 
@@ -35,7 +35,7 @@ export function swingOffset(step: number, stepDuration: number, swing: number): 
 }
 
 export class DrumKit {
-  private ctx: AudioContext | null = null
+  private ctx: BaseAudioContext | null = null
   private drumsGain: GainNode | null = null
   private drumsAnalyser: AnalyserNode | null = null
   private meterBytes: Uint8Array<ArrayBuffer> | null = null
@@ -48,7 +48,7 @@ export class DrumKit {
   private openHat: VoiceNodes | null = null
   private listeners = new Set<DrumMeterListener>()
 
-  attach(ctx: AudioContext, masterGain: GainNode): void {
+  attach(ctx: BaseAudioContext, masterGain: GainNode): void {
     if (this.ctx === ctx && this.drumsGain) return
     const drumsGain = ctx.createGain()
     const drumsAnalyser = ctx.createAnalyser()
@@ -198,7 +198,7 @@ export class DrumKit {
   }
 
   private playKick(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     time: number,
     peak: number,
@@ -226,7 +226,7 @@ export class DrumKit {
   }
 
   private playSnare(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     noise: AudioBuffer,
     time: number,
@@ -257,7 +257,7 @@ export class DrumKit {
   }
 
   private playClap(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     noise: AudioBuffer,
     time: number,
@@ -275,7 +275,7 @@ export class DrumKit {
   }
 
   private playHat(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     noise: AudioBuffer,
     time: number,
@@ -300,7 +300,7 @@ export class DrumKit {
   }
 
   private playRim(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     time: number,
     peak: number,
@@ -327,7 +327,7 @@ export class DrumKit {
   }
 
   private playTom(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     time: number,
     peak: number,
@@ -355,7 +355,7 @@ export class DrumKit {
   }
 
   private playCrash(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     noise: AudioBuffer,
     time: number,
@@ -369,7 +369,7 @@ export class DrumKit {
   }
 
   private playNoise(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     dest: GainNode,
     noise: AudioBuffer,
     time: number,
@@ -425,7 +425,7 @@ export class DrumKit {
   }
 }
 
-function makeNoise(ctx: AudioContext): AudioBuffer {
+function makeNoise(ctx: BaseAudioContext): AudioBuffer {
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
