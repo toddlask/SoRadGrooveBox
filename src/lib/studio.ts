@@ -18,10 +18,54 @@ export const KIT_PIECES = ["Kick", "Snare", "Clap", "CH", "OH", "Rim", "Tom", "C
 export const WAVEFORMS = ["Saw", "Square", "Sine", "Triangle"] as const
 
 export const TRACK_PRESETS = {
-  drums: ["Classic Kit", "Industrial Kit", "Minimal Kit", "Sub Punch"],
-  bass: ["Sub Acid", "Deep Sub", "Gritty Saw", "Dark Acid"],
-  synth1: ["Acid Lead", "Sharp Stab", "Detuned Lead", "Arp Pluck"],
-  synth2: ["Dark Pad", "Cold Strings", "Industrial Drone", "Glass Pad"],
+  drums: [
+    "Classic Kit",
+    "Industrial Kit",
+    "Minimal Kit",
+    "Sub Punch",
+    "Warehouse Kit",
+    "Trance Drive",
+    "Foundry Kit",
+    "Stomp Kit",
+    "Acid Machine",
+    "Dub Chamber",
+  ],
+  bass: [
+    "Sub Acid",
+    "Deep Sub",
+    "Gritty Saw",
+    "Dark Acid",
+    "Warehouse Roll",
+    "Trance Pulse",
+    "Foundry Grind",
+    "EBM Octave",
+    "Neon Acid",
+    "Dub Pressure",
+  ],
+  synth1: [
+    "Acid Lead",
+    "Sharp Stab",
+    "Detuned Lead",
+    "Arp Pluck",
+    "Trance Beam",
+    "EBM Spike",
+    "Acid Needle",
+    "Electro Blip",
+    "Dub Phrase",
+    "Industrial Razor",
+  ],
+  synth2: [
+    "Dark Pad",
+    "Cold Strings",
+    "Industrial Drone",
+    "Glass Pad",
+    "Trance Wash",
+    "EBM Night",
+    "Acid Haze",
+    "Electro Shimmer",
+    "Dub Fog",
+    "Foundry Ash",
+  ],
 } as const
 
 export type PatternId = (typeof PATTERNS)[number]
