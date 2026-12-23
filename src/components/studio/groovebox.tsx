@@ -8,6 +8,7 @@ import { randomSynth1Pattern } from "@/lib/audio/synth1"
 import { randomSynth2Pattern } from "@/lib/audio/synth2"
 import { randomDrumPattern } from "@/lib/audio/drums"
 import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
+import { applyDrumPreset, applySynthPreset, resetDrumSound, resetSynthSound } from "@/lib/presets"
 import {
   GLOBAL_PRESETS,
   KIT_PIECES,
@@ -231,10 +232,10 @@ export function Groovebox() {
   const clearAll = () => {
     setState((current) => ({
       ...current,
-      drums: clearDrumTrack(current.drums),
-      bass: clearSynthTrack(current.bass),
-      synth1: clearSynthTrack(current.synth1),
-      synth2: clearSynthTrack(current.synth2),
+      drums: clearDrumTrack(current.drums, true),
+      bass: clearSynthTrack(current.bass, true),
+      synth1: clearSynthTrack(current.synth1, true),
+      synth2: clearSynthTrack(current.synth2, true),
     }))
     closeMenu()
   }
@@ -486,9 +487,10 @@ export function Groovebox() {
   )
 }
 
-function clearDrumTrack(track: DrumTrack): DrumTrack {
+function clearDrumTrack(track: DrumTrack, allPatterns = false): DrumTrack {
   const patterns = { ...track.patterns }
-  for (const id of PATTERNS) {
+  const ids = allPatterns ? PATTERNS : [track.pattern]
+  for (const id of ids) {
     const voices = { ...patterns[id].voices }
     for (const piece of KIT_PIECES) {
       voices[piece] = {
@@ -502,12 +504,13 @@ function clearDrumTrack(track: DrumTrack): DrumTrack {
   return { ...track, patterns }
 }
 
-function clearSynthTrack(track: SynthTrack): SynthTrack {
+function clearSynthTrack(track: SynthTrack, allPatterns = false): SynthTrack {
   const patterns = { ...track.patterns }
-  for (const id of PATTERNS) {
+  const ids = allPatterns ? PATTERNS : [track.pattern]
+  for (const id of ids) {
     patterns[id] = {
+      ...patterns[id],
       steps: Array.from({ length: STEPS }, () => false),
-      notes: Array.from({ length: STEPS }, () => "C"),
       ties: Array.from({ length: STEPS - 1 }, () => false),
     }
   }
@@ -532,16 +535,15 @@ function clearTrackState(state: StudioState, id: TrackId): StudioState {
 }
 
 function resetTrackState(state: StudioState, id: TrackId): StudioState {
-  const fresh = createStudio()
   switch (id) {
     case "drums":
-      return { ...state, drums: fresh.drums }
+      return { ...state, drums: resetDrumSound(state.drums) }
     case "bass":
-      return { ...state, bass: fresh.bass }
+      return { ...state, bass: resetSynthSound("bass", state.bass) }
     case "synth1":
-      return { ...state, synth1: fresh.synth1 }
+      return { ...state, synth1: resetSynthSound("synth1", state.synth1) }
     case "synth2":
-      return { ...state, synth2: fresh.synth2 }
+      return { ...state, synth2: resetSynthSound("synth2", state.synth2) }
     default: {
       const exhaustive: never = id
       return exhaustive
@@ -771,7 +773,7 @@ function DrumCard({
       menuOpen={menuOpen}
       menuItems={menuItems}
       onMenuToggle={onMenuToggle}
-      onPreset={(preset) => onChange((current) => ({ ...current, preset }))}
+      onPreset={(preset) => onChange((current) => applyDrumPreset(current, preset))}
       onPattern={(pattern) => onChange((current) => ({ ...current, pattern }))}
       onDice={() =>
         onChange((current) => ({
@@ -894,7 +896,7 @@ function SynthCard({
       menuOpen={menuOpen}
       menuItems={menuItems}
       onMenuToggle={onMenuToggle}
-      onPreset={(preset) => onChange((current) => ({ ...current, preset }))}
+      onPreset={(preset) => onChange((current) => applySynthPreset(id, current, preset))}
       onPattern={(patternId) => onChange((current) => ({ ...current, pattern: patternId }))}
       onDice={() =>
         setPattern(

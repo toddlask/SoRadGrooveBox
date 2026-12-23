@@ -92,13 +92,24 @@ function notes(): Note[] {
   return Array.from({ length: STEPS }, () => "C")
 }
 
-function drumVoice(): DrumVoice {
-  return { steps: bits(), accents: bits(), level: 70, tune: 0, decay: 50 }
+const CLASSIC_KIT: Record<KitPiece, Pick<DrumVoice, "level" | "tune" | "decay">> = {
+  Kick: { level: 78, tune: 0, decay: 42 },
+  Snare: { level: 72, tune: 0, decay: 48 },
+  Clap: { level: 68, tune: 0, decay: 46 },
+  CH: { level: 62, tune: 0, decay: 28 },
+  OH: { level: 60, tune: 0, decay: 52 },
+  Rim: { level: 64, tune: 0, decay: 32 },
+  Tom: { level: 70, tune: 0, decay: 50 },
+  Crash: { level: 58, tune: 0, decay: 70 },
+}
+
+function drumVoice(piece: KitPiece): DrumVoice {
+  return { steps: bits(), accents: bits(), ...CLASSIC_KIT[piece] }
 }
 
 function drumPattern(): DrumPattern {
   const voices = {} as Record<KitPiece, DrumVoice>
-  for (const piece of KIT_PIECES) voices[piece] = drumVoice()
+  for (const piece of KIT_PIECES) voices[piece] = drumVoice(piece)
   return { voices }
 }
 
@@ -135,30 +146,30 @@ export function createStudio(): StudioState {
       ...shell("Sub Acid"),
       waveform: "Saw",
       tune: 0,
-      cutoff: 28,
-      resonance: 0,
-      envMod: 28,
-      decay: 10,
+      cutoff: 22,
+      resonance: 72,
+      envMod: 78,
+      decay: 28,
       patterns: patterns(synthPattern),
     },
     synth1: {
       ...shell("Acid Lead"),
       waveform: "Saw",
       tune: 0,
-      cutoff: 28,
-      resonance: 0,
-      envMod: 28,
-      decay: 10,
+      cutoff: 32,
+      resonance: 68,
+      envMod: 74,
+      decay: 36,
       patterns: patterns(synthPattern),
     },
     synth2: {
       ...shell("Dark Pad"),
       waveform: "Saw",
       tune: 0,
-      cutoff: 28,
-      resonance: 0,
-      envMod: 28,
-      decay: 10,
+      cutoff: 26,
+      resonance: 18,
+      envMod: 22,
+      decay: 78,
       patterns: patterns(synthPattern),
     },
   }
