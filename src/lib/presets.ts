@@ -1,12 +1,19 @@
 import {
+  GLOBAL_PRESETS,
   KIT_PIECES,
   PATTERNS,
+  STEPS,
   TRACK_PRESETS,
+  type DrumPattern,
   type DrumTrack,
   type KitPiece,
+  type Note,
+  type StudioState,
   type SynthId,
+  type SynthPattern,
   type SynthTrack,
   type Waveform,
+  createStudio as createEmptyStudio,
 } from "@/lib/studio"
 
 export type DrumVoiceParams = {
@@ -140,4 +147,183 @@ export function resetDrumSound(track: DrumTrack): DrumTrack {
 
 export function resetSynthSound(id: SynthId, track: SynthTrack): SynthTrack {
   return { ...applySynthPreset(id, track, track.preset), swing: 0, volume: 70 }
+}
+
+type DrumHits = Partial<Record<KitPiece, { steps: number[]; accents?: number[] }>>
+
+function flags(hits: number[] = []): boolean[] {
+  return Array.from({ length: STEPS }, (_, i) => hits.includes(i))
+}
+
+function tieFlags(hits: number[] = []): boolean[] {
+  return Array.from({ length: STEPS - 1 }, (_, i) => hits.includes(i))
+}
+
+function noteLine(map: Partial<Record<number, Note>>, fill: Note = "C"): Note[] {
+  return Array.from({ length: STEPS }, (_, i) => map[i] ?? fill)
+}
+
+function emptyDrumPattern(preset: string): DrumPattern {
+  const recipe = drumPreset(preset)
+  const voices = {} as DrumPattern["voices"]
+  for (const piece of KIT_PIECES) {
+    voices[piece] = { steps: flags(), accents: flags(), ...recipe[piece] }
+  }
+  return { voices }
+}
+
+function drumPatternFrom(preset: string, hits: DrumHits): DrumPattern {
+  const pattern = emptyDrumPattern(preset)
+  for (const piece of KIT_PIECES) {
+    const hit = hits[piece]
+    if (!hit) continue
+    pattern.voices[piece] = {
+      ...pattern.voices[piece],
+      steps: flags(hit.steps),
+      accents: flags(hit.accents),
+    }
+  }
+  return pattern
+}
+
+function emptySynthPattern(): SynthPattern {
+  return { steps: flags(), notes: noteLine({}), ties: tieFlags() }
+}
+
+function synthPatternFrom(steps: number[], notes: Partial<Record<number, Note>>, ties: number[] = []): SynthPattern {
+  return { steps: flags(steps), notes: noteLine(notes), ties: tieFlags(ties) }
+}
+
+function drumTrack(preset: string, swing: number, volume: number, a1: DrumPattern): DrumTrack {
+  return {
+    preset,
+    pattern: "A1",
+    swing,
+    mute: false,
+    solo: false,
+    volume,
+    kit: "Kick",
+    patterns: { A1: a1, A2: emptyDrumPattern(preset), A3: emptyDrumPattern(preset), A4: emptyDrumPattern(preset) },
+  }
+}
+
+function synthTrack(id: SynthId, preset: string, swing: number, volume: number, a1: SynthPattern): SynthTrack {
+  return {
+    preset,
+    pattern: "A1",
+    swing,
+    mute: false,
+    solo: false,
+    volume,
+    ...synthPreset(id, preset),
+    patterns: { A1: a1, A2: emptySynthPattern(), A3: emptySynthPattern(), A4: emptySynthPattern() },
+  }
+}
+
+type GlobalRecipe = {
+  bpm: number
+  drums: DrumTrack
+  bass: SynthTrack
+  synth1: SynthTrack
+  synth2: SynthTrack
+}
+
+const GLOBAL_RECIPES: Record<(typeof GLOBAL_PRESETS)[number], GlobalRecipe> = {
+  "Industrial Acid 01": {
+    bpm: 132,
+    drums: drumTrack("Industrial Kit", 18, 74, drumPatternFrom("Industrial Kit", {
+      Kick: { steps: [0, 4, 8, 12], accents: [0, 8] },
+      Snare: { steps: [4, 12], accents: [4, 12] },
+      Clap: { steps: [4, 12] },
+      CH: { steps: [0, 2, 4, 6, 8, 10, 12, 14], accents: [0, 8] },
+      OH: { steps: [6, 14] },
+      Crash: { steps: [0], accents: [0] },
+    })),
+    bass: synthTrack("bass", "Sub Acid", 18, 72, synthPatternFrom(
+      [0, 2, 3, 6, 7, 8, 10, 11, 14],
+      { 0: "C", 2: "C", 3: "D#", 6: "C", 7: "F", 8: "C", 10: "G", 11: "C", 14: "A#" },
+      [2, 6, 10],
+    )),
+    synth1: synthTrack("synth1", "Acid Lead", 18, 68, synthPatternFrom(
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      { 0: "C", 1: "D#", 2: "F", 3: "G", 4: "A#", 5: "G", 6: "F", 7: "D#", 8: "C", 9: "D#", 10: "G", 11: "A#", 12: "G", 13: "F", 14: "D#", 15: "C" },
+      [3, 7, 11],
+    )),
+    synth2: synthTrack("synth2", "Industrial Drone", 8, 62, synthPatternFrom(
+      [0, 8],
+      { 0: "C", 8: "G" },
+      [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14],
+    )),
+  },
+  "Dark Techno 02": {
+    bpm: 128,
+    drums: drumTrack("Sub Punch", 0, 76, drumPatternFrom("Sub Punch", {
+      Kick: { steps: [0, 4, 8, 12], accents: [0, 4, 8, 12] },
+      OH: { steps: [2, 6, 10, 14] },
+      CH: { steps: [0, 4, 8, 12] },
+      Tom: { steps: [7, 15], accents: [15] },
+      Rim: { steps: [11] },
+    })),
+    bass: synthTrack("bass", "Dark Acid", 0, 74, synthPatternFrom(
+      [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15],
+      { 0: "C", 2: "C", 3: "C", 4: "D#", 6: "C", 7: "G", 8: "C", 10: "C", 11: "A#", 12: "C", 14: "G", 15: "D#" },
+      [2, 6, 10, 14],
+    )),
+    synth1: synthTrack("synth1", "Sharp Stab", 0, 66, synthPatternFrom(
+      [3, 6, 11, 14],
+      { 3: "G", 6: "A#", 11: "D#", 14: "G" },
+    )),
+    synth2: synthTrack("synth2", "Cold Strings", 0, 60, synthPatternFrom(
+      [0, 8],
+      { 0: "C", 8: "D#" },
+      [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14],
+    )),
+  },
+  "Minimal Pulse 03": {
+    bpm: 124,
+    drums: drumTrack("Minimal Kit", 12, 70, drumPatternFrom("Minimal Kit", {
+      Kick: { steps: [0, 8, 10], accents: [0] },
+      Rim: { steps: [4, 7, 12, 15], accents: [4, 12] },
+      CH: { steps: [2, 6, 14] },
+      OH: { steps: [11] },
+    })),
+    bass: synthTrack("bass", "Deep Sub", 12, 72, synthPatternFrom(
+      [0, 6, 8, 14],
+      { 0: "C", 6: "C", 8: "A#", 14: "G" },
+      [0, 8],
+    )),
+    synth1: synthTrack("synth1", "Arp Pluck", 12, 64, synthPatternFrom(
+      [1, 4, 6, 9, 12, 14],
+      { 1: "G", 4: "A#", 6: "D#", 9: "G", 12: "C", 14: "F" },
+    )),
+    synth2: synthTrack("synth2", "Glass Pad", 6, 58, synthPatternFrom(
+      [0, 8],
+      { 0: "D#", 8: "G" },
+      [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14],
+    )),
+  },
+  Init: {
+    bpm: 130,
+    drums: drumTrack("Classic Kit", 0, 70, emptyDrumPattern("Classic Kit")),
+    bass: synthTrack("bass", "Sub Acid", 0, 70, emptySynthPattern()),
+    synth1: synthTrack("synth1", "Acid Lead", 0, 70, emptySynthPattern()),
+    synth2: synthTrack("synth2", "Dark Pad", 0, 70, emptySynthPattern()),
+  },
+}
+
+export function createStudio(): StudioState {
+  return applyGlobalPreset(createEmptyStudio(), "Industrial Acid 01")
+}
+
+export function applyGlobalPreset(state: StudioState, name: string): StudioState {
+  const recipe = GLOBAL_RECIPES[name as keyof typeof GLOBAL_RECIPES] ?? GLOBAL_RECIPES["Industrial Acid 01"]
+  return {
+    ...state,
+    preset: GLOBAL_RECIPES[name as keyof typeof GLOBAL_RECIPES] ? name : "Industrial Acid 01",
+    bpm: recipe.bpm,
+    drums: recipe.drums,
+    bass: recipe.bass,
+    synth1: recipe.synth1,
+    synth2: recipe.synth2,
+  }
 }

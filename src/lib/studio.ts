@@ -134,7 +134,7 @@ function shell(preset: string): TrackShell {
 
 export function createStudio(): StudioState {
   return {
-    preset: "Industrial Acid 01",
+    preset: "Init",
     loop: true,
     playing: false,
     bpm: 130,

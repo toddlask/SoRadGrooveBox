@@ -8,7 +8,14 @@ import { randomSynth1Pattern } from "@/lib/audio/synth1"
 import { randomSynth2Pattern } from "@/lib/audio/synth2"
 import { randomDrumPattern } from "@/lib/audio/drums"
 import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
-import { applyDrumPreset, applySynthPreset, resetDrumSound, resetSynthSound } from "@/lib/presets"
+import {
+  applyDrumPreset,
+  applyGlobalPreset,
+  applySynthPreset,
+  createStudio,
+  resetDrumSound,
+  resetSynthSound,
+} from "@/lib/presets"
 import {
   GLOBAL_PRESETS,
   KIT_PIECES,
@@ -18,7 +25,6 @@ import {
   TRACK_PRESETS,
   WAVEFORMS,
   clamp,
-  createStudio,
   type DrumTrack,
   type KitPiece,
   type PatternId,
@@ -321,7 +327,7 @@ export function Groovebox() {
               className="select select-global"
               aria-label="Global preset"
               value={state.preset}
-              onChange={(event) => patch({ preset: event.target.value })}
+              onChange={(event) => setState((current) => applyGlobalPreset(current, event.target.value))}
             >
               {GLOBAL_PRESETS.map((preset) => (
                 <option key={preset}>{preset}</option>
