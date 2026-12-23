@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronUp, Menu, Play, Repeat, Square } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
+import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
 import {
   GLOBAL_PRESETS,
   KIT_PIECES,
@@ -180,21 +181,13 @@ export function Groovebox() {
   const [state, setState] = useState<StudioState>(createStudio)
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!state.playing) return
-    const ms = Math.max(40, 60000 / state.bpm / 4)
-    const id = window.setInterval(() => {
-      setState((current) => {
-        const next = current.playhead + 1
-        if (next >= STEPS && !current.loop) {
-          return { ...current, playing: false, playhead: 0 }
-        }
-        return { ...current, playhead: next % STEPS }
-      })
-    }, ms)
-    return () => window.clearInterval(id)
-  }, [state.playing, state.bpm, state.loop])
+  const { play, stop, playhead, meter } = useGrooveEngine(state, (playing, nextPlayhead) => {
+    setState((current) => {
+      const playheadValue = nextPlayhead < 0 ? 0 : nextPlayhead
+      if (current.playing === playing && current.playhead === playheadValue) return current
+      return { ...current, playing, playhead: playheadValue }
+    })
+  })
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -245,6 +238,7 @@ export function Groovebox() {
   }
 
   const resetDefaults = () => {
+    stop()
     setState(createStudio())
     closeMenu()
   }
@@ -281,7 +275,7 @@ export function Groovebox() {
     { type: "item", label: "Reset Track", onSelect: () => resetTrack(id) },
   ]
 
-  const masterLit = state.playing ? Math.round((state.volume / 100) * 18) : 0
+  const soundingStep = playhead >= 0 ? playhead : -1
 
   return (
     <div className="app">
@@ -325,7 +319,10 @@ export function Groovebox() {
                 aria-label="Play"
                 aria-pressed={state.playing}
                 data-on={state.playing ? "true" : "false"}
-                onClick={() => patch({ playing: true })}
+                onClick={() => {
+                  play()
+                  patch({ playing: true })
+                }}
               >
                 <Play size={16} />
               </button>
@@ -333,7 +330,10 @@ export function Groovebox() {
                 type="button"
                 className="icon-btn"
                 aria-label="Stop"
-                onClick={() => patch({ playing: false, playhead: 0 })}
+                onClick={() => {
+                  stop()
+                  patch({ playing: false, playhead: 0 })
+                }}
               >
                 <Square size={14} />
               </button>
@@ -362,7 +362,7 @@ export function Groovebox() {
             <div className="master">
               <div className="master-volume">
                 <Slider label="Volume" value={state.volume} min={0} max={100} onChange={(volume) => patch({ volume })} />
-                <Meter count={24} lit={masterLit} />
+                <Meter count={24} lit={meter} />
               </div>
               <button
                 type="button"
@@ -388,7 +388,7 @@ export function Groovebox() {
             <DrumCard
               key={track.id}
               track={state.drums}
-              playhead={state.playing ? state.playhead : -1}
+              playhead={soundingStep}
               playing={state.playing}
               menuOpen={openMenu === "drums"}
               menuItems={trackItems("drums")}
@@ -401,7 +401,7 @@ export function Groovebox() {
               id={track.id}
               title={track.title}
               track={state[track.id]}
-              playhead={state.playing ? state.playhead : -1}
+              playhead={soundingStep}
               playing={state.playing}
               menuOpen={openMenu === track.id}
               menuItems={trackItems(track.id)}

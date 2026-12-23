@@ -1,6 +1,6 @@
 # SoRad Groovebox
 
-Dark 4-track groovebox UI. Drums, Bass, Synth I, and Synth II each keep independent patterns, steps, and mixer controls. This build is UI-only; the audio engine is not wired yet.
+Dark 4-track groovebox. Drums, Bass, Synth I, and Synth II each keep independent patterns, steps, and mixer controls. Step 1 wires a Web Audio clock, transport, master bus, live meter, and temporary step-clock preview clicks. Instrument voices land in later steps.
 
 ## Scripts
 
