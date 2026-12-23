@@ -2,6 +2,7 @@ import { BassVoice, bassSwingTime, type BassMeterListener } from "@/lib/audio/ba
 import { DrumKit, swingOffset, type DrumMeterListener } from "@/lib/audio/drums"
 import { Synth1Voice, synth1SwingTime, type Synth1MeterListener } from "@/lib/audio/synth1"
 import { Synth2Voice, synth2SwingTime, type Synth2MeterListener } from "@/lib/audio/synth2"
+import { taperedGain } from "@/lib/audio/mix"
 import { STEPS, type StudioState, type TrackId } from "@/lib/studio"
 
 export type StepHandler = (stepIndex: number, audioTime: number, stepDuration: number) => void
@@ -26,9 +27,10 @@ export function sixteenthDuration(bpm: number): number {
   return 60 / Math.max(1, bpm) / 4
 }
 
+export { taperedGain, TRACK_TRIM } from "@/lib/audio/mix"
+
 export function volumeToGain(volume: number, muted: boolean): number {
-  if (muted) return 0
-  return Math.min(1, Math.max(0, volume / 100))
+  return taperedGain(volume, muted)
 }
 
 export class GrooveEngine {

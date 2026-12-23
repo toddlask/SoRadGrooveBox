@@ -1,3 +1,4 @@
+import { TRACK_TRIM, taperedGain } from "@/lib/audio/mix"
 import { swingOffset } from "@/lib/audio/drums"
 import {
   NOTES,
@@ -251,7 +252,7 @@ export class BassVoice {
   private applyMix(immediate = false): void {
     if (!this.ctx || !this.bassGain || !this.mix) return
     const audible = this.playing && trackAudible(this.mix, this.mix.bass.mute, this.mix.bass.solo)
-    const target = audible ? this.mix.bass.volume / 100 : 0
+    const target = audible ? taperedGain(this.mix.bass.volume) * TRACK_TRIM.bass : 0
     const now = this.ctx.currentTime
     if (immediate) {
       this.bassGain.gain.cancelScheduledValues(now)

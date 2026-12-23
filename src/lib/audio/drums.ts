@@ -1,3 +1,4 @@
+import { TRACK_TRIM, taperedGain } from "@/lib/audio/mix"
 import { KIT_PIECES, STEPS, type DrumPattern, type DrumTrack, type KitPiece, type StudioState } from "@/lib/studio"
 
 export type DrumMeterListener = (lit: number) => void
@@ -140,7 +141,7 @@ export class DrumKit {
   private applyMix(immediate = false): void {
     if (!this.ctx || !this.drumsGain || !this.mix) return
     const audible = this.playing && trackAudible(this.mix, this.mix.drums.mute, this.mix.drums.solo)
-    const target = audible ? this.mix.drums.volume / 100 : 0
+    const target = audible ? taperedGain(this.mix.drums.volume) * TRACK_TRIM.drums : 0
     const now = this.ctx.currentTime
     if (immediate) {
       this.drumsGain.gain.cancelScheduledValues(now)

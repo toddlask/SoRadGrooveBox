@@ -1,3 +1,4 @@
+import { TRACK_TRIM, taperedGain } from "@/lib/audio/mix"
 import { swingOffset } from "@/lib/audio/drums"
 import {
   NOTES,
@@ -278,7 +279,7 @@ export class Synth1Voice {
   private applyMix(immediate = false): void {
     if (!this.ctx || !this.synth1Gain || !this.mix) return
     const audible = this.playing && trackAudible(this.mix, this.mix.synth1.mute, this.mix.synth1.solo)
-    const target = audible ? this.mix.synth1.volume / 100 : 0
+    const target = audible ? taperedGain(this.mix.synth1.volume) * TRACK_TRIM.synth1 : 0
     const now = this.ctx.currentTime
     if (immediate) {
       this.synth1Gain.gain.cancelScheduledValues(now)

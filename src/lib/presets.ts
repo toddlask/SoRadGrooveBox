@@ -220,11 +220,15 @@ export function applySynthPreset(id: SynthId, track: SynthTrack, preset: string)
 }
 
 export function resetDrumSound(track: DrumTrack): DrumTrack {
-  return { ...applyDrumPreset(track, track.preset), swing: 0, volume: 70 }
+  return { ...applyDrumPreset(track, track.preset), swing: 0, volume: 84 }
 }
 
 export function resetSynthSound(id: SynthId, track: SynthTrack): SynthTrack {
-  return { ...applySynthPreset(id, track, track.preset), swing: 0, volume: 70 }
+  return {
+    ...applySynthPreset(id, track, track.preset),
+    swing: 0,
+    volume: id === "bass" ? 76 : id === "synth1" ? 68 : 56,
+  }
 }
 
 type DrumHits = Partial<Record<KitPiece, { steps: number[]; accents?: number[] }>>
@@ -309,10 +313,10 @@ type GlobalRecipe = {
 const GLOBAL_RECIPES: Record<(typeof GLOBAL_PRESETS)[number], GlobalRecipe> = {
   "INIT 00": {
     bpm: 130,
-    drums: drumTrack("Classic Kit", 0, 70, emptyDrumPattern("Classic Kit")),
-    bass: synthTrack("bass", "Sub Acid", 0, 70, emptySynthPattern()),
-    synth1: synthTrack("synth1", "Acid Lead", 0, 70, emptySynthPattern()),
-    synth2: synthTrack("synth2", "Dark Pad", 0, 70, emptySynthPattern()),
+    drums: drumTrack("Classic Kit", 0, 84, emptyDrumPattern("Classic Kit")),
+    bass: synthTrack("bass", "Sub Acid", 0, 76, emptySynthPattern()),
+    synth1: synthTrack("synth1", "Acid Lead", 0, 68, emptySynthPattern()),
+    synth2: synthTrack("synth2", "Dark Pad", 0, 56, emptySynthPattern()),
   },
   "Industrial Acid 01": {
     bpm: 132,

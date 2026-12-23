@@ -1,6 +1,7 @@
 import { BassVoice, bassSwingTime } from "@/lib/audio/bass"
 import { DrumKit, swingOffset } from "@/lib/audio/drums"
-import { sixteenthDuration, volumeToGain } from "@/lib/audio/engine"
+import { sixteenthDuration } from "@/lib/audio/engine"
+import { taperedGain } from "@/lib/audio/mix"
 import { Synth1Voice, synth1SwingTime } from "@/lib/audio/synth1"
 import { Synth2Voice, synth2SwingTime } from "@/lib/audio/synth2"
 import { STEPS, type StudioState } from "@/lib/studio"
@@ -76,7 +77,7 @@ export async function renderWav(state: StudioState): Promise<Uint8Array<ArrayBuf
   limiter.release.value = 0.12
   masterGain.connect(limiter)
   limiter.connect(ctx.destination)
-  masterGain.gain.setValueAtTime(volumeToGain(state.volume, state.muted), 0)
+  masterGain.gain.setValueAtTime(taperedGain(state.volume, state.muted), 0)
 
   const drums = new DrumKit()
   const bass = new BassVoice()
@@ -105,7 +106,7 @@ export async function renderWav(state: StudioState): Promise<Uint8Array<ArrayBuf
     synth2.trigger(stepIndex, synth2SwingTime(stepIndex, time, step, state.synth2.swing), step)
   }
 
-  masterGain.gain.setValueAtTime(volumeToGain(state.volume, state.muted), Math.max(0, duration - FADE_S))
+  masterGain.gain.setValueAtTime(taperedGain(state.volume, state.muted), Math.max(0, duration - FADE_S))
   masterGain.gain.linearRampToValueAtTime(0.0001, duration)
 
   const rendered = await ctx.startRendering()
