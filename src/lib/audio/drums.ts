@@ -20,7 +20,7 @@ function decaySeconds(decay: number, min: number, max: number): number {
 
 function levelGain(level: number, accent: boolean): number {
   const base = Math.max(0, Math.min(100, level)) / 100
-  return accent ? Math.min(1.35, base * 1.38) : base
+  return (accent ? Math.min(1, base * 1.38) : base) * 0.85
 }
 
 function trackAudible(state: StudioState, mute: boolean, solo: boolean): boolean {
@@ -213,7 +213,7 @@ export class DrumKit {
     osc.frequency.setValueAtTime(148 * ratio, time)
     osc.frequency.exponentialRampToValueAtTime(42 * ratio, time + 0.07)
     gain.gain.setValueAtTime(0.0001, time)
-    gain.gain.exponentialRampToValueAtTime(peak * (accent ? 1.05 : 0.95), time + 0.004)
+    gain.gain.exponentialRampToValueAtTime(Math.min(0.85, peak * (accent ? 1.05 : 0.95)), time + 0.004)
     gain.gain.exponentialRampToValueAtTime(0.0001, time + length)
     osc.connect(gain)
     gain.connect(dest)

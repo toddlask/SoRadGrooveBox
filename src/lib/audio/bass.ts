@@ -163,7 +163,7 @@ export class BassVoice {
 
     const freq = Math.max(20, noteHz(pattern.notes[step], track.tune))
     const decay = decaySeconds(track.decay)
-    const peak = 0.22
+    const peak = 0.85
     osc.type = oscType(track.waveform)
     filter.Q.setTargetAtTime(resonanceQ(track.resonance), audioTime, 0.02)
 

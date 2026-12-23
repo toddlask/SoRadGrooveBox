@@ -279,6 +279,31 @@ export function Groovebox() {
 
   const soundingStep = playhead >= 0 ? playhead : -1
 
+  const randomizeAll = () => {
+    setState((current) => ({
+      ...current,
+      drums: {
+        ...current.drums,
+        patterns: {
+          ...current.drums.patterns,
+          [current.drums.pattern]: randomDrumPattern(current.drums.patterns[current.drums.pattern]),
+        },
+      },
+      bass: {
+        ...current.bass,
+        patterns: { ...current.bass.patterns, [current.bass.pattern]: randomBassPattern() },
+      },
+      synth1: {
+        ...current.synth1,
+        patterns: { ...current.synth1.patterns, [current.synth1.pattern]: randomSynth1Pattern() },
+      },
+      synth2: {
+        ...current.synth2,
+        patterns: { ...current.synth2.patterns, [current.synth2.pattern]: randomSynth2Pattern() },
+      },
+    }))
+  }
+
   return (
     <div className="app">
       <header className="topbar">
@@ -305,6 +330,9 @@ export function Groovebox() {
           <span className="header-rule" aria-hidden="true" />
           <div className="header-controls">
             <div className="transport">
+              <button type="button" className="icon-btn" aria-label="Random" onClick={randomizeAll}>
+                Random
+              </button>
               <button
                 type="button"
                 className="icon-btn"

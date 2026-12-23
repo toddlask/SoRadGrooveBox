@@ -1,6 +1,6 @@
 # SoRad Groovebox
 
-Dark 4-track groovebox. Drums, Bass, Synth I, and Synth II each keep independent patterns, steps, and mixer controls. The Web Audio engine covers clock, transport, master bus, drums, bass, Synth I, and Synth II, with live meters, swing, mute/solo, and pattern switching.
+Dark 4-track groovebox. Drums, Bass, Synth I, and Synth II each keep independent patterns, steps, and mixer controls. The Web Audio engine covers clock, transport, master bus, drums, bass, Synth I, and Synth II, with live meters, swing, mute/solo, pattern switching, a global Random button, and matched 0.85 track peaks.
 
 ## Scripts
 

@@ -212,10 +212,17 @@ export class GrooveEngine {
     if (!this.ctx) {
       const ctx = new AudioContext()
       const masterGain = ctx.createGain()
+      const limiter = ctx.createDynamicsCompressor()
       const masterAnalyser = ctx.createAnalyser()
+      limiter.threshold.value = -3
+      limiter.knee.value = 6
+      limiter.ratio.value = 12
+      limiter.attack.value = 0.003
+      limiter.release.value = 0.12
       masterAnalyser.fftSize = 256
       masterAnalyser.smoothingTimeConstant = 0.35
-      masterGain.connect(masterAnalyser)
+      masterGain.connect(limiter)
+      limiter.connect(masterAnalyser)
       masterAnalyser.connect(ctx.destination)
       this.ctx = ctx
       this.masterGain = masterGain
