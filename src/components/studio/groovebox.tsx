@@ -330,8 +330,14 @@ export function Groovebox() {
           <span className="header-rule" aria-hidden="true" />
           <div className="header-controls">
             <div className="transport">
-              <button type="button" className="icon-btn" aria-label="Random" onClick={randomizeAll}>
-                Random
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Randomize all tracks"
+                title="Randomize all tracks"
+                onClick={randomizeAll}
+              >
+                <DiceIcon />
               </button>
               <button
                 type="button"

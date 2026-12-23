@@ -185,7 +185,7 @@ export class Synth2Voice {
 
     const freq = Math.max(20, noteHz(pattern.notes[step], track.tune))
     const decay = decaySeconds(track.decay)
-    const peak = 0.85
+    const peak = 0.70
     const type = oscType(track.waveform)
     oscA.type = type
     oscB.type = type
