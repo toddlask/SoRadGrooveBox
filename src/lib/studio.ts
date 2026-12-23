@@ -2,10 +2,17 @@ export const STEPS = 16
 export const PATTERNS = ["A1", "A2", "A3", "A4"] as const
 export const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const
 export const GLOBAL_PRESETS = [
+  "INIT 00",
   "Industrial Acid 01",
   "Dark Techno 02",
   "Minimal Pulse 03",
-  "Init",
+  "Warehouse Trance 04",
+  "EBM Stomp 05",
+  "Acid Trance 06",
+  "Electro Machine 07",
+  "Cyber Industrial 08",
+  "Hypnotic Dub 09",
+  "Rave Anthem 10",
 ] as const
 export const KIT_PIECES = ["Kick", "Snare", "Clap", "CH", "OH", "Rim", "Tom", "Crash"] as const
 export const WAVEFORMS = ["Saw", "Square", "Sine", "Triangle"] as const
@@ -134,7 +141,7 @@ function shell(preset: string): TrackShell {
 
 export function createStudio(): StudioState {
   return {
-    preset: "Init",
+    preset: "INIT 00",
     loop: true,
     playing: false,
     bpm: 130,
