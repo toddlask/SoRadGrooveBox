@@ -1,6 +1,6 @@
 # SoRad Groovebox
 
-Dark 4-track groovebox. Drums, Bass, Synth I, and Synth II each keep independent patterns, steps, and mixer controls. Step 1 wires the Web Audio clock, transport, and master bus. Step 2 adds synthesized drums. Step 3 adds a monophonic bass synth. Step 4 adds the Synth I lead voice with ties, swing, mute/solo, and a live meter. Synth II lands in Step 5.
+Dark 4-track groovebox. Drums, Bass, Synth I, and Synth II each keep independent patterns, steps, and mixer controls. The Web Audio engine covers clock, transport, master bus, drums, bass, Synth I, and Synth II, with live meters, swing, mute/solo, and pattern switching.
 
 ## Scripts
 

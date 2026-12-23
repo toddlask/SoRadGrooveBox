@@ -1,6 +1,7 @@
 import { BassVoice, bassSwingTime, type BassMeterListener } from "@/lib/audio/bass"
 import { DrumKit, swingOffset, type DrumMeterListener } from "@/lib/audio/drums"
 import { Synth1Voice, synth1SwingTime, type Synth1MeterListener } from "@/lib/audio/synth1"
+import { Synth2Voice, synth2SwingTime, type Synth2MeterListener } from "@/lib/audio/synth2"
 import { STEPS, type StudioState, type TrackId } from "@/lib/studio"
 
 export type StepHandler = (stepIndex: number, audioTime: number, stepDuration: number) => void
@@ -14,8 +15,6 @@ const SCHEDULE_AHEAD_S = 0.1
 const START_DELAY_S = 0.05
 const GAIN_TAU = 0.02
 const METER_SEGMENTS = 24
-const PREVIEW_GAIN = 0.09
-const PREVIEW_GAIN_DOWNBEAT = 0.13
 
 type ScheduledUi = {
   step: number
@@ -32,10 +31,6 @@ export function volumeToGain(volume: number, muted: boolean): number {
   return Math.min(1, Math.max(0, volume / 100))
 }
 
-function emptySteps(): boolean[] {
-  return Array.from({ length: STEPS }, () => false)
-}
-
 export class GrooveEngine {
   private ctx: AudioContext | null = null
   private masterGain: GainNode | null = null
@@ -46,6 +41,7 @@ export class GrooveEngine {
   private drumsMeterUnsub: (() => void) | null = null
   private bassMeterUnsub: (() => void) | null = null
   private synth1MeterUnsub: (() => void) | null = null
+  private synth2MeterUnsub: (() => void) | null = null
   private playing = false
   private loop = true
   private bpm = 130
@@ -58,23 +54,19 @@ export class GrooveEngine {
   private lastLit = -1
   private stopAtTime: number | null = null
   private pendingUi: ScheduledUi[] = []
-  private previewClicks = true
   private drums = new DrumKit()
   private bass = new BassVoice()
   private synth1 = new Synth1Voice()
+  private synth2 = new Synth2Voice()
   private drumsSwing = 0
   private bassSwing = 0
   private synth1Swing = 0
+  private synth2Swing = 0
   private handlers = new Map<TrackId, StepHandler>()
   private drumsMeterListeners = new Set<DrumMeterListener>()
   private bassMeterListeners = new Set<BassMeterListener>()
   private synth1MeterListeners = new Set<Synth1MeterListener>()
-  private activeSteps: Record<TrackId, boolean[]> = {
-    drums: emptySteps(),
-    bass: emptySteps(),
-    synth1: emptySteps(),
-    synth2: emptySteps(),
-  }
+  private synth2MeterListeners = new Set<Synth2MeterListener>()
   private transportListeners = new Set<TransportListener>()
   private meterListeners = new Set<MeterListener>()
 
@@ -92,14 +84,6 @@ export class GrooveEngine {
         return exhaustive
       }
     }
-  }
-
-  setPreviewClicks(enabled: boolean): void {
-    this.previewClicks = enabled
-  }
-
-  setActiveSteps(track: TrackId, steps: boolean[]): void {
-    this.activeSteps[track] = steps
   }
 
   setLoop(loop: boolean): void {
@@ -156,13 +140,20 @@ export class GrooveEngine {
     return () => this.synth1MeterListeners.delete(listener)
   }
 
+  subscribeSynth2Meter(listener: Synth2MeterListener): () => void {
+    this.synth2MeterListeners.add(listener)
+    return () => this.synth2MeterListeners.delete(listener)
+  }
+
   setStudioState(state: StudioState): void {
     this.drumsSwing = state.drums.swing
     this.bassSwing = state.bass.swing
     this.synth1Swing = state.synth1.swing
+    this.synth2Swing = state.synth2.swing
     this.drums.setState(state)
     this.bass.setState(state)
     this.synth1.setState(state)
+    this.synth2.setState(state)
   }
 
   getMasterGain(): GainNode | null {
@@ -180,6 +171,7 @@ export class GrooveEngine {
     this.drums.setPlaying(true)
     this.bass.setPlaying(true)
     this.synth1.setPlaying(true)
+    this.synth2.setPlaying(true)
     this.currentStep = 0
     this.nextNoteTime = ctx.currentTime + START_DELAY_S
     this.stopAtTime = null
@@ -201,10 +193,12 @@ export class GrooveEngine {
     this.drumsMeterListeners.clear()
     this.bassMeterListeners.clear()
     this.synth1MeterListeners.clear()
+    this.synth2MeterListeners.clear()
     this.handlers.clear()
     this.drums.dispose()
     this.bass.dispose()
     this.synth1.dispose()
+    this.synth2.dispose()
     if (this.ctx) {
       void this.ctx.close()
       this.ctx = null
@@ -230,6 +224,7 @@ export class GrooveEngine {
       this.drums.attach(ctx, masterGain)
       this.bass.attach(ctx, masterGain)
       this.synth1.attach(ctx, masterGain)
+      this.synth2.attach(ctx, masterGain)
       this.applyGain(true)
       this.startMeter()
     }
@@ -297,44 +292,21 @@ export class GrooveEngine {
     const drumsTime = audioTime + swingOffset(step, stepDuration, this.drumsSwing)
     const bassTime = bassSwingTime(step, audioTime, stepDuration, this.bassSwing)
     const synth1Time = synth1SwingTime(step, audioTime, stepDuration, this.synth1Swing)
+    const synth2Time = synth2SwingTime(step, audioTime, stepDuration, this.synth2Swing)
     this.drums.trigger(step, drumsTime)
     this.bass.trigger(step, bassTime, stepDuration)
     this.synth1.trigger(step, synth1Time, stepDuration)
+    this.synth2.trigger(step, synth2Time, stepDuration)
     for (const track of TRACK_IDS) {
       const time =
-        track === "drums" ? drumsTime : track === "bass" ? bassTime : track === "synth1" ? synth1Time : audioTime
+        track === "drums"
+          ? drumsTime
+          : track === "bass"
+            ? bassTime
+            : track === "synth1"
+              ? synth1Time
+              : synth2Time
       this.handlers.get(track)?.(step, time, stepDuration)
-    }
-    if (this.previewClicks && this.shouldPreview(step)) {
-      this.triggerPreview(step, audioTime)
-    }
-  }
-
-  private shouldPreview(step: number): boolean {
-    return this.activeSteps.synth2[step]
-  }
-
-  private triggerPreview(step: number, audioTime: number): void {
-    const ctx = this.ctx
-    const masterGain = this.masterGain
-    if (!ctx || !masterGain) return
-
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    const downbeat = step === 0
-    osc.type = "sine"
-    osc.frequency.setValueAtTime(downbeat ? 1320 : 880, audioTime)
-    const peak = downbeat ? PREVIEW_GAIN_DOWNBEAT : PREVIEW_GAIN
-    gain.gain.setValueAtTime(0.0001, audioTime)
-    gain.gain.exponentialRampToValueAtTime(peak, audioTime + 0.004)
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioTime + 0.045)
-    osc.connect(gain)
-    gain.connect(masterGain)
-    osc.start(audioTime)
-    osc.stop(audioTime + 0.05)
-    osc.onended = () => {
-      osc.disconnect()
-      gain.disconnect()
     }
   }
 
@@ -353,6 +325,7 @@ export class GrooveEngine {
     this.drums.setPlaying(false)
     this.bass.setPlaying(false)
     this.synth1.setPlaying(false)
+    this.synth2.setPlaying(false)
     this.stopScheduler()
     this.pendingUi = []
     this.stopAtTime = null
@@ -378,6 +351,9 @@ export class GrooveEngine {
     this.synth1MeterUnsub = this.synth1.subscribeMeter((lit) => {
       for (const listener of this.synth1MeterListeners) listener(lit)
     })
+    this.synth2MeterUnsub = this.synth2.subscribeMeter((lit) => {
+      for (const listener of this.synth2MeterListeners) listener(lit)
+    })
   }
 
   private stopMeter(): void {
@@ -391,6 +367,8 @@ export class GrooveEngine {
     this.bassMeterUnsub = null
     this.synth1MeterUnsub?.()
     this.synth1MeterUnsub = null
+    this.synth2MeterUnsub?.()
+    this.synth2MeterUnsub = null
   }
 
   private sampleMeter(): void {
@@ -426,6 +404,7 @@ export class GrooveEngine {
     this.drums.sampleMeter()
     this.bass.sampleMeter()
     this.synth1.sampleMeter()
+    this.synth2.sampleMeter()
   }
 
   private emitTransport(): void {

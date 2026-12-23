@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { randomBassPattern } from "@/lib/audio/bass"
 import { randomSynth1Pattern } from "@/lib/audio/synth1"
+import { randomSynth2Pattern } from "@/lib/audio/synth2"
 import { randomDrumPattern } from "@/lib/audio/drums"
 import { useGrooveEngine } from "@/lib/audio/use-groove-engine"
 import {
@@ -17,8 +18,6 @@ import {
   WAVEFORMS,
   clamp,
   createStudio,
-  randomBits,
-  randomNote,
   type DrumTrack,
   type KitPiece,
   type PatternId,
@@ -184,7 +183,7 @@ export function Groovebox() {
   const [state, setState] = useState<StudioState>(createStudio)
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const { play, stop, playhead, meter, drumsMeter, bassMeter, synth1Meter } = useGrooveEngine(state, (playing, nextPlayhead) => {
+  const { play, stop, playhead, meter, drumsMeter, bassMeter, synth1Meter, synth2Meter } = useGrooveEngine(state, (playing, nextPlayhead) => {
     setState((current) => {
       const playheadValue = nextPlayhead < 0 ? 0 : nextPlayhead
       if (current.playing === playing && current.playhead === playheadValue) return current
@@ -407,7 +406,9 @@ export function Groovebox() {
               track={state[track.id]}
               playhead={soundingStep}
               playing={state.playing}
-              meter={track.id === "bass" ? bassMeter : track.id === "synth1" ? synth1Meter : undefined}
+              meter={
+                track.id === "bass" ? bassMeter : track.id === "synth1" ? synth1Meter : synth2Meter
+              }
               menuOpen={openMenu === track.id}
               menuItems={trackItems(track.id)}
               onMenuToggle={() => toggleMenu(track.id)}
@@ -867,11 +868,7 @@ function SynthCard({
             ? randomBassPattern()
             : id === "synth1"
               ? randomSynth1Pattern()
-              : {
-                  steps: randomBits(),
-                  notes: Array.from({ length: STEPS }, () => randomNote()),
-                  ties: Array.from({ length: STEPS - 1 }, () => Math.random() > 0.75),
-                },
+              : randomSynth2Pattern(),
         )
       }
       onSwing={(swing) => onChange((current) => ({ ...current, swing }))}
